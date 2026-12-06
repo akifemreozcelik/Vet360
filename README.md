@@ -72,7 +72,49 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 ## Proje Durumu
 
 - Proje planlaması tamamlandı.
-- GitHub deposu ve başlangıç dokümantasyonu hazırlanıyor.
+- GitHub deposu ve başlangıç dokümantasyonu hazırlandı.
+- .NET 10 SDK sürümü proje düzeyinde sabitlendi.
+- ASP.NET Core MVC çözümü, klasör mimarisi ve Türkçe başlangıç arayüzü hazırlandı.
+- Veritabanı, kullanıcı yönetimi, randevu ve sağlık takibi özellikleri henüz geliştirilmedi.
 - Uygulama geliştirme süreci devam etmektedir.
 
 Geliştirme süreci boyunca kaynak kodlar, veritabanı modeli, API dokümantasyonu, MCP araçları ve uygulama ekran görüntüleri bu depo üzerinden paylaşılacaktır.
+
+## Proje Klasör Yapısı
+
+```text
+Vet360/
+├── docs/                       # Proje belgeleri
+├── src/
+│   └── Vet360.Web/             # ASP.NET Core MVC uygulaması
+│       ├── Controllers/
+│       ├── Data/               # Sonraki aşamalarda kullanılacak
+│       ├── DTOs/               # Sonraki aşamalarda kullanılacak
+│       ├── Models/
+│       ├── Services/           # Sonraki aşamalarda kullanılacak
+│       ├── Views/
+│       └── wwwroot/
+├── tests/                      # Sonraki aşamalarda eklenecek testler
+├── global.json                 # .NET SDK sürüm sabitlemesi
+└── Vet360.sln                  # Solution dosyası
+```
+
+## Geliştirme Ortamı Gereksinimleri
+
+- .NET SDK 10.0.404 veya `latestPatch` kuralına uyan uyumlu 10.0.x yaması
+- Git
+- ASP.NET Core 10 çalışma zamanı
+
+PostgreSQL, Entity Framework Core araçları ve ilgili bağlantı ayarları sonraki geliştirme aşamalarında gerekecektir.
+
+## Yerel Çalıştırma
+
+Depoyu klonladıktan sonra proje kökünde aşağıdaki komutları çalıştırın:
+
+```bash
+dotnet restore
+dotnet build --no-restore
+dotnet run --project src/Vet360.Web --launch-profile http
+```
+
+Uygulamanın yerel adresi terminal çıktısında gösterilir. Uygulamayı durdurmak için `Ctrl+C` kullanın.

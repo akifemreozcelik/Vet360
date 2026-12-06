@@ -1,0 +1,25 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Hata";
+}
+
+<section class="container py-5 mt-5">
+<h1 class="text-danger">Bir hata oluştu.</h1>
+<h2 class="h4">İsteğiniz işlenirken beklenmeyen bir sorunla karşılaşıldı.</h2>
+
+@if (Model.ShowRequestId)
+{
+    <p>
+        <strong>İstek kimliği:</strong> <code>@Model.RequestId</code>
+    </p>
+}
+
+<h3>Geliştirme modu</h3>
+<p>
+    <strong>Development</strong> ortamı, oluşan hata hakkında daha ayrıntılı bilgi gösterir.
+</p>
+<p>
+    <strong>Geliştirme ortamı yayımlanmış uygulamalarda etkinleştirilmemelidir.</strong>
+    Aksi halde hata ayrıntılarındaki hassas bilgiler son kullanıcılara gösterilebilir.
+</p>
+</section>
