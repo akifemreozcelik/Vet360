@@ -75,7 +75,10 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 - GitHub deposu ve başlangıç dokümantasyonu hazırlandı.
 - .NET 10 SDK sürümü proje düzeyinde sabitlendi.
 - ASP.NET Core MVC çözümü, klasör mimarisi ve Türkçe başlangıç arayüzü hazırlandı.
-- Veritabanı, kullanıcı yönetimi, randevu ve sağlık takibi özellikleri henüz geliştirilmedi.
+- Aşama 3 kapsamında veri modeli entity'leri, ilişkileri, temel doğrulamaları ve birim testleri eklendi.
+- Veri modeli ayrıntıları için [docs/DATABASE_MODEL.md](docs/DATABASE_MODEL.md) belgesine bakın.
+- PostgreSQL bağlantısı, DbContext, migration ve Identity servis yapılandırması henüz yapılmadı.
+- Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
 - Uygulama geliştirme süreci devam etmektedir.
 
 Geliştirme süreci boyunca kaynak kodlar, veritabanı modeli, API dokümantasyonu, MCP araçları ve uygulama ekran görüntüleri bu depo üzerinden paylaşılacaktır.
@@ -85,16 +88,20 @@ Geliştirme süreci boyunca kaynak kodlar, veritabanı modeli, API dokümantasyo
 ```text
 Vet360/
 ├── docs/                       # Proje belgeleri
+│   └── DATABASE_MODEL.md       # Aşama 3 veri modeli ve ilişkiler
 ├── src/
 │   └── Vet360.Web/             # ASP.NET Core MVC uygulaması
 │       ├── Controllers/
 │       ├── Data/               # Sonraki aşamalarda kullanılacak
 │       ├── DTOs/               # Sonraki aşamalarda kullanılacak
 │       ├── Models/
+│       │   ├── Entities/       # Veri modeli entity'leri
+│       │   └── Enums/
 │       ├── Services/           # Sonraki aşamalarda kullanılacak
 │       ├── Views/
 │       └── wwwroot/
-├── tests/                      # Sonraki aşamalarda eklenecek testler
+├── tests/
+│   └── Vet360.Tests/           # Entity doğrulama testleri
 ├── global.json                 # .NET SDK sürüm sabitlemesi
 └── Vet360.sln                  # Solution dosyası
 ```
@@ -118,3 +125,5 @@ dotnet run --project src/Vet360.Web --launch-profile http
 ```
 
 Uygulamanın yerel adresi terminal çıktısında gösterilir. Uygulamayı durdurmak için `Ctrl+C` kullanın.
+
+Testleri çalıştırmak için proje kökünde `dotnet test` komutunu kullanın.
