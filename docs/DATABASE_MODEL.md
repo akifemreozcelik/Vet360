@@ -1,11 +1,11 @@
 # Vet360 Veri Modeli
 
-Bu belge Aşama 3 kapsamında oluşturulan entity sınıflarını, alanlarını, doğrulamalarını ve planlanan ilişkisel veritabanı eşlemesini açıklar. Sınıflar şu anda yalnızca uygulama modelidir; bu aşamada `DbContext`, PostgreSQL bağlantısı, Identity servis kaydı veya migration oluşturulmamıştır.
+Bu belge Aşama 3 entity sınıflarını ve Aşama 4'te uygulanan EF Core/PostgreSQL eşlemesini açıklar. `ApplicationDbContext` `IdentityDbContext<ApplicationUser>` sınıfından türemiştir; `OnModelCreating` içinde Identity yapılandırması korunarak iş alanı ilişkileri ve constraint'leri açıkça tanımlanmıştır. İlk migration `20261207100846_InitialCreate`, hem `vet360_db` hem `vet360_test_db` üzerinde uygulanmış ve gerçek veritabanı şeması sorgulanmıştır.
 
 ## Genel yaklaşım
 
 - Entity sınıfları `src/Vet360.Web/Models/Entities` altında, durum enum'u `Models/Enums` altında bulunur.
-- Kimlik değerleri ve yabancı anahtarlar `int`, ASP.NET Core Identity'den gelen `ApplicationUser.Id` ile ona bağlı FK `ApplicationUserId` ise `string` türündedir.
+- Identity dışındaki primary key ve yabancı anahtarlar `int`, ASP.NET Core Identity'den gelen `ApplicationUser.Id` ile ona bağlı FK `ApplicationUserId` ve `Pet.OwnerId` ise `string` türündedir.
 - Para alanları `decimal` ve kuruş hassasiyetindedir. Hizmet ve randevu ücretleri, randevu oluşturulurken kopyalanan değerlerdir; kaynak hizmetin sonraki fiyat değişikliği mevcut randevunun `Price` değerini değiştirmez.
 - Evcil hayvanın doğum tarihi `DateOnly?` olarak tutulur ve zorunlu doğrulanır. Böylece bilinmeyen tarih, alanı atlayarak değil doğrulama hatası vererek ele alınır. `Weight` CLR'de nullable `decimal?` olarak tutulur; `[Required]` ile zorunludur ve boş değer kabul edilmez.
 - Aşı ve doğum tarihleri `DateOnly`, haftalık çalışma/müsaitlik saatleri `TimeOnly`, günler `DayOfWeek` kullanır.
@@ -15,7 +15,7 @@ Bu belge Aşama 3 kapsamında oluşturulan entity sınıflarını, alanlarını,
 
 ## Entity'ler ve alanlar
 
-Zorunlu alanlar null kabul etmez veya `[Required]` ile doğrulanır. `?` ile gösterilen alanlar nullable'dır. Kimlik navigation alanları ilgili FK ile birlikte kullanılır; bunların referential integrity'si sonraki EF Core aşamasında yapılandırılacaktır.
+Zorunlu alanlar null kabul etmez veya `[Required]` ile doğrulanır. `?` ile gösterilen alanlar nullable'dır. Foreign key'ler ve navigation property'ler Fluent API ile açıkça eşleştirilmiş, gerçek şemada shadow FK oluşmadığı test edilmiştir.
 
 ### ApplicationUser
 
@@ -90,17 +90,17 @@ Kapalı olmayan bir aralıkta `EndTime`, `StartTime` değerinden sonra olmalıd�
 | `Appointments` | `ICollection<Appointment>` | Randevular |
 | `VaccinationRecords` | `ICollection<VaccinationRecord>` | Veterinerin kaydettiği aşılar |
 
-`ApplicationUserId` aynı veteriner profiline ait Identity kullanıcısını gösterir; kullanıcı bilgileri Veterinarian üzerinde tekrarlanmaz.
+`ApplicationUserId` aynı veteriner profiline ait Identity kullanıcısını gösterir; kullanıcı bilgileri Veterinarian üzerinde tekrarlanmaz. FK `Restrict` davranışındadır ve `UX_Veterinarians_ApplicationUserId` unique index'i aynı kullanıcı için ikinci profili engeller.
 
 ### Specialization ve VeterinarianSpecialization
 
 `Specialization`: `Id` (`int`, PK), `Name` (zorunlu `string`, en fazla 100 karakter), `Description` (`string?`, en fazla 500 karakter) ve `VeterinarianSpecializations` koleksiyonu.
 
-`VeterinarianSpecialization`: `VeterinarianId` (`int`, FK → `Veterinarian.Id`), `SpecializationId` (`int`, FK → `Specialization.Id`) ve iki zorunlu navigation property. Bileşik PK sonraki EF Core yapılandırmasında `(VeterinarianId, SpecializationId)` olarak tanımlanmalıdır.
+`VeterinarianSpecialization`: `VeterinarianId` (`int`, FK → `Veterinarian.Id`), `SpecializationId` (`int`, FK → `Specialization.Id`) ve iki zorunlu navigation property. Bileşik PK `(VeterinarianId, SpecializationId)` olarak yapılandırılmıştır.
 
 ### VeterinarianService
 
-`VeterinarianId` (`int`, FK → `Veterinarian.Id`) ve `ServiceId` (`int`, FK → `Service.Id`) alanları ile iki zorunlu navigation property içerir. Bileşik PK sonraki EF Core yapılandırmasında `(VeterinarianId, ServiceId)` olarak tanımlanmalıdır.
+`VeterinarianId` (`int`, FK → `Veterinarian.Id`) ve `ServiceId` (`int`, FK → `Service.Id`) alanları ile iki zorunlu navigation property içerir. Bileşik PK `(VeterinarianId, ServiceId)` olarak yapılandırılmıştır.
 
 ### VeterinarianAvailability
 
@@ -147,7 +147,7 @@ Başlangıç ve bitiş zamanları UTC olmalı, bitiş başlangıçtan sonra gelm
 
 `Id` (`int`, PK), `AppointmentId` (`int`, FK → `Appointment.Id`), `Notes` (zorunlu `string`, en fazla 4000 karakter), `CreatedAt` (`DateTimeOffset`, UTC varsayılanı), `UpdatedAt` (`DateTimeOffset?`) ve zorunlu `Appointment` navigation property'si.
 
-Model navigation'ı bir randevu için en fazla bir not hedefler. Veritabanında bire-bir ilişkiyi ve tekilliği EF Core yapılandırması sağlamalıdır.
+Model navigation'ı bir randevu için en fazla bir not hedefler. `AppointmentId` FK'si ve `UX_ExaminationNotes_AppointmentId` unique index'i veritabanı seviyesinde bire-bir ilişkiyi ve tekilliği sağlar.
 
 ## İlişkiler
 
@@ -299,19 +299,38 @@ erDiagram
 - Randevuda bitiş, başlangıçtan sonra olmalı; başlangıç-bitiş farkı süreyle eşleşmeli ve her iki tarih saatinin offset'i UTC olmalıdır. Randevu ve muayene notu oluşturulma zamanları varsayılan tarih değeri olamaz.
 - İlişkisel bütünlük, benzersizlik, yetkilendirme, randevu çakışması ve durum geçişleri entity doğrulaması değildir; sonraki aşamalara bırakılmıştır.
 
-## PostgreSQL ve EF Core aşamasına bırakılanlar
+## Uygulanan EF Core ve PostgreSQL şeması
 
-Henüz uygulanmamış plan:
+`src/Vet360.Web/Data/ApplicationDbContext.cs` tüm 12 iş alanı entity'si için DbSet sağlar ve `base.OnModelCreating` çağrısından sonra tablo, ilişki, index, hassasiyet ve check constraint'leri Fluent API ile yapılandırır. Identity modelinin yedi tablosu da aynı context'e dahildir.
 
-- Tüm tekil entity'lere `int` primary key; `IdentityUser.Id` alanına `string` PK.
-- `VeterinarianSpecialization` için `(VeterinarianId, SpecializationId)`, `VeterinarianService` için `(VeterinarianId, ServiceId)` bileşik primary key.
-- FK'leri ve tekil ilişkiyi Fluent API ile açıkça yapılandırma. `Veterinarian.ApplicationUserId` unique index olmalı; `ExaminationNote.AppointmentId` unique FK olmalı.
-- FK kolonlarında uygun indexler ekleme; join tablolardaki bileşik PK'lerin FK erişimlerini değerlendirme.
-- Ücretleri `numeric(10,2)`, kiloyu `numeric(7,2)` olarak eşleme.
-- `DateOnly` → `date`, `TimeOnly` → `time`, UTC `DateTimeOffset` → PostgreSQL `timestamp with time zone` eşlemesini doğrulama.
-- Negatif ücret/kilo, sıfır veya negatif süre ve açık saat aralıklarının sırası için DB check constraint'leri değerlendirme.
-- Silme davranışlarını açık belirleme: join/sahip olunan haftalık aralık satırlarında sahip kayıtla birlikte silme; klinik, kullanıcı, evcil hayvan, veteriner, hizmet ve randevu geçmişini yanlışlıkla silmemek için geçmişi olan ana kayıtlarda `Restrict`/`NoAction`. `ExaminationNote` için randevu FK'sinde cascade kararı veritabanı şemasına geçerken açıkça tanımlanmalı.
-- Tüm `DayOfWeek` değerlerinin .NET ve PostgreSQL eşlemesini test etme.
-- İlişki kardinaliteleri, FK'ler, composite key'ler, precision ve constraints için migration oluşturmadan önce yapılandırma ve test ekleme.
+### Oluşturulan tablolar
 
-Bu belge uygulanan sınıfları ve mevcut doğrulamaları yansıtır; sonraki aşamada Fluent API yapılandırması veya migration varmış gibi değerlendirilmemelidir.
+- **12 iş alanı tablosu:** `Clinics`, `ClinicWorkingHours`, `Services`, `Veterinarians`, `Specializations`, `VeterinarianSpecializations`, `VeterinarianServices`, `VeterinarianAvailabilities`, `Pets`, `VaccinationRecords`, `Appointments`, `ExaminationNotes`.
+- **7 Identity tablosu:** `AspNetUsers`, `AspNetRoles`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserRoles`, `AspNetRoleClaims`, `AspNetUserTokens`.
+- `__EFMigrationsHistory` ile birlikte her iki veritabanında toplam **20 tablo** vardır.
+- Migration ve canlı şema sorgularında 20 primary key, 22 foreign key ve 13 check constraint doğrulanmıştır. Bileşik join anahtarları gerçek PostgreSQL PK'leridir.
+
+### Index ve constraint'ler
+
+- `UX_Veterinarians_ApplicationUserId` ve `UX_ExaminationNotes_AppointmentId` unique index'leri bire-bir kısıtları sağlar.
+- Join tabloların primary key'leri tekrar eden veteriner-uzmanlık ve veteriner-hizmet eşleşmelerini engeller.
+- EF Core convention index'leri FK alanlarında; ayrıca müsaitlik, randevu arama ve aşı takibi için bileşik index'ler tanımlıdır. Identity'nin `UserNameIndex` ve `RoleNameIndex` unique index'leri de mevcuttur.
+- Check constraint'ler: çalışma/müsaitlik gün ve saat aralıkları; hizmet/randevu süre ve fiyatları; randevu durumu, zaman aralığı ve sürenin bitiş saatiyle tutarlılığı; pozitif evcil hayvan kilosu; sonraki aşı tarihinin sırası.
+- `Pets.Weight` veritabanında `numeric(7,2) NOT NULL` ve `CK_Pets_Weight_Positive` ile pozitiftir. `Services.Price` ve `Appointments.Price`, `numeric(10,2)`'dir.
+- `DateOnly` alanları PostgreSQL `date`, `TimeOnly` alanları `time without time zone`, randevu ve muayene notu zamanları `timestamp with time zone` olarak saklanır. Npgsql ve entity doğrulamaları zaman değerlerinde UTC offset'ini korur.
+
+### Silme davranışları
+
+- `Clinic` → `ClinicWorkingHour` ve veteriner → müsaitlik satırları cascade silinir; join tablosu eşleşmeleri de sahip kayıt silinince temizlenir.
+- Klinik-hizmet, klinik-veteriner, kullanıcı-evcil hayvan, kullanıcı-veteriner, aşı kayıtlarının pet/veteriner FK'leri, randevuların pet/veteriner/hizmet FK'leri ve muayene notu-randevu ilişkisi `Restrict` kullanır.
+- Gerçek PostgreSQL testleri ilgili constraint'lerin geçmişi koruduğunu ve beklenen SQLSTATE/constraint adlarını verdiğini doğrular.
+
+### Migration ve doğrulama durumu
+
+- Migration: [`20261207100846_InitialCreate`](../src/Vet360.Web/Data/Migrations/20261207100846_InitialCreate.cs); model snapshot [`ApplicationDbContextModelSnapshot.cs`](../src/Vet360.Web/Data/Migrations/ApplicationDbContextModelSnapshot.cs).
+- Migration `vet360_db` ve `vet360_test_db` üzerinde uygulanmıştır. Test veritabanı yalnızca User Secrets'taki `TestConnection` ile kullanılır; testler her senaryoyu transaction sonunda geri alır.
+- Üretilen SQL scripti incelenmiş; Identity ve iş tabloları, anahtarlar, unique index'ler, check constraint'ler, kolon nullability ve veri tipleri canlı katalog sorgularıyla karşılaştırılmıştır.
+- Gerçek PostgreSQL entegrasyon testleri ve entity doğrulama testleri `dotnet test` ile çalıştırılır.
+- Migration sonrası model değişikliği denetimi `dotnet tool run dotnet-ef migrations has-pending-model-changes --project src/Vet360.Web --startup-project src/Vet360.Web` komutuyla yapılabilir.
+
+Kullanıcı/rol yönetim servisi, Identity giriş-kayıt akışları, yetkilendirme, randevu oluşturma/çakışma iş kuralları ve sonraki işlevler bu aşamanın kapsamı dışındadır.
