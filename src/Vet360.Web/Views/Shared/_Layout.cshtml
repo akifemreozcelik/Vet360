@@ -33,7 +33,45 @@
                         <li class="nav-item">
                             <a class="nav-link" href="/#durum">Geliştirme Durumu</a>
                         </li>
+                        @if (User.IsInRole(RoleNames.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
+                            </li>
+                        }
+                        else if (User.IsInRole(RoleNames.Veterinarian))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Veterinarian" asp-action="Index">Veteriner Paneli</a>
+                            </li>
+                        }
+                        else if (User.IsInRole(RoleNames.Member))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Member" asp-action="Index">Üye Paneli</a>
+                            </li>
+                        }
                     </ul>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        var firstName = User.FindFirst("first_name")?.Value;
+                        var lastName = User.FindFirst("last_name")?.Value;
+                        var displayName = string.Join(" ", new[] { firstName, lastName }.Where(name => !string.IsNullOrWhiteSpace(name)));
+                        <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 ms-md-3">
+                            <span class="navbar-text">@displayName</span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-light btn-sm">Çıkış yap</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column flex-md-row gap-2 ms-md-3">
+                            <a class="btn btn-outline-light btn-sm" asp-controller="Account" asp-action="Login">Giriş yap</a>
+                            <a class="btn btn-light btn-sm" asp-controller="Account" asp-action="Register">Üye ol</a>
+                        </div>
+                    }
                 </div>
             </div>
         </nav>

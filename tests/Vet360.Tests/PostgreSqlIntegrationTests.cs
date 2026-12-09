@@ -12,8 +12,8 @@ namespace Vet360.Tests;
 
 public class PostgreSqlIntegrationTests
 {
-    private const string TestDatabaseName = "vet360_test_db";
-    private const string TestUserName = "vet360_app";
+    private static string TestDatabaseName => TestDatabaseSettings.ExpectedDatabase;
+    private const string TestUserName = TestDatabaseSettings.ExpectedUser;
     [Fact]
     public async Task PostgreSqlConnection_UsesTheExpectedServerAndTestDatabase()
     {
@@ -616,21 +616,11 @@ public class PostgreSqlIntegrationTests
 
         public static async Task<DatabaseScope> OpenAsync()
         {
-            var configuration = new ConfigurationBuilder()
-                .AddUserSecrets<PostgreSqlIntegrationTests>(optional: false)
-                .Build();
-            var connectionString = configuration.GetConnectionString("TestConnection")
-                ?? throw new InvalidOperationException("TestConnection User Secret is required.");
-            var connection = new NpgsqlConnectionStringBuilder(connectionString);
-            if (!string.Equals(connection.Database, TestDatabaseName, StringComparison.Ordinal)
-                || !string.Equals(connection.Username, TestUserName, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException(
-                    $"PostgreSQL integration tests only run as {TestUserName} against {TestDatabaseName}.");
-            }
+            var connectionString = TestDatabaseSettings.GetValidatedConnectionString();
 
             var options = new DbContextOptionsBuilder<ApplicationDbContext>()
                 .UseNpgsql(connectionString)
+                .AddInterceptors(new TestDatabaseConnectionInterceptor())
                 .Options;
             var context = new ApplicationDbContext(options);
             try

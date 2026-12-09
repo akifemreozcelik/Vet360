@@ -79,7 +79,10 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 - Veri modeli ayrıntıları için [docs/DATABASE_MODEL.md](docs/DATABASE_MODEL.md) belgesine bakın.
 - Aşama 4 kapsamında EF Core `ApplicationDbContext`, PostgreSQL yapılandırması ve `InitialCreate` migration'ı eklendi.
 - `vet360_db` ve `vet360_test_db` veritabanlarına migration uygulandı; gerçek PostgreSQL entegrasyon testleri eklendi.
-- Identity tabloları şemaya dahil edildi; Identity servisleri, kullanıcı arayüzü ve giriş/kayıt akışları henüz eklenmedi.
+- Aşama 5 kapsamında ASP.NET Core Identity, `Admin`, `Veterinarian` ve `Member` rolleri, üyelik/giriş/çıkış sayfaları ve role-gated paneller eklendi.
+- Kayıt olan kullanıcılar yalnızca `Member` rolü alır. Yönetici rolü yalnızca Development ortamında, açıkça etkinleştirilmiş demo hesap kurulumu ile atanır.
+- Parola politikası, başarısız giriş kilitlemesi, güvenli oturum çerezi ayarları ve POST/antiforgery korumalı çıkış etkinleştirildi.
+- Rol panelleri şu an erişim kontrollü başlangıç ekranlarıdır; klinik ve randevu yönetim iş akışları henüz geliştirilmedi.
 - Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
 - Uygulama geliştirme süreci devam etmektedir.
 
@@ -93,6 +96,7 @@ Vet360/
 │   └── DATABASE_MODEL.md       # Veri modeli, migration ve şema
 ├── src/
 │   └── Vet360.Web/             # ASP.NET Core MVC uygulaması
+│       ├── Authorization/      # Rol adları
 │       ├── Controllers/
 │       ├── Data/
 │       │   ├── ApplicationDbContext.cs
@@ -100,12 +104,14 @@ Vet360/
 │       ├── DTOs/               # Sonraki aşamalarda kullanılacak
 │       ├── Models/
 │       │   ├── Entities/       # Veri modeli entity'leri
-│       │   └── Enums/
+│       │   ├── Enums/
+│       │   └── ViewModels/     # Hesap formları
+│       ├── Security/           # Identity seed ve hesap güvenliği
 │       ├── Services/           # Sonraki aşamalarda kullanılacak
 │       ├── Views/
 │       └── wwwroot/
 ├── tests/
-│   └── Vet360.Tests/           # Entity doğrulama testleri
+│   └── Vet360.Tests/           # Model ve PostgreSQL/Identity entegrasyon testleri
 ├── global.json                 # .NET SDK sürüm sabitlemesi
 └── Vet360.sln                  # Solution dosyası
 ```
@@ -121,14 +127,23 @@ Entity Framework Core, Npgsql ve `dotnet-ef` sürümleri proje dosyaları ve `do
 
 ## PostgreSQL ve User Secrets
 
-Uygulama ve entegrasyon testleri farklı veritabanı bağlantı anahtarları kullanır. Yerel PostgreSQL'de `vet360_app` rolü ile `vet360_db` ve `vet360_test_db` veritabanları hazır olmalıdır. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın; her projeye Secret Manager ile ekleyin:
+Uygulama ve entegrasyon testleri ayrı PostgreSQL rolleri ve bağlantı anahtarları kullanır. `vet360_app` yalnız `vet360_db` uygulama veritabanına; `vet360_test_runner` ise yalnız açıkça izin verilen test veritabanına bağlanmalıdır. Test rolüne superuser, `CREATEDB` veya `CREATEROLE` yetkisi vermeyin ve `vet360_db` bağlantısını PostgreSQL seviyesinde reddedin. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın; her projeye Secret Manager ile ekleyin:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vet360_db;Username=vet360_app;Password=<yerel-parolaniz>" --project src/Vet360.Web
-dotnet user-secrets set "ConnectionStrings:TestConnection" "Host=localhost;Port=5432;Database=vet360_test_db;Username=vet360_app;Password=<yerel-parolaniz>" --project tests/Vet360.Tests
+dotnet user-secrets set "ConnectionStrings:TestConnection" "Host=localhost;Port=5432;Database=vet360_test_db;Username=vet360_test_runner;Password=<test-parolaniz>" --project tests/Vet360.Tests
 ```
 
-`<yerel-parolaniz>` yer tutucusunu kendi yerel parolanızla değiştirin. Gerçek parola veya connection string'i Git'e eklemeyin ve paylaşmayın.
+`<yerel-parolaniz>` ve `<test-parolaniz>` yer tutucularını ilgili rollerin ayrı yerel parolalarıyla değiştirin. Gerçek parola veya connection string'i Git'e eklemeyin ve paylaşmayın.
+
+Development demo yöneticisi ayrıca yalnızca uygulamanın User Secrets deposunda yapılandırılır:
+
+```bash
+dotnet user-secrets set "DemoAdmin:Enabled" "true" --project src/Vet360.Web
+dotnet user-secrets set "DemoAdmin:Password" "<yerel-demo-parolaniz>" --project src/Vet360.Web
+```
+
+Demo yönetici e-posta adresi `admin@vet360.local` değeridir. Demo parolası kaynak kodda veya belgelerde tutulmaz. Kısa demo parola istisnası yalnızca Development ortamında, bu hesap ve açık yapılandırma için geçerlidir; üretimde demo kurulumu etkinleştirilirse uygulama başlatılmaz. Normal üyelik parolaları güçlü parola politikasına tabidir.
 
 ## Migration ve Yerel Çalıştırma
 
@@ -155,4 +170,6 @@ Uygulama `http://localhost:5072` adresinde açılır. Durdurmak için `Ctrl+C` k
 dotnet test
 ```
 
-Test projesi `TestConnection` User Secret'ını kullanır ve yalnızca `vet360_test_db` veritabanına bağlanmayı kabul eder. Model doğrulama testleri yanında gerçek PostgreSQL entegrasyon testleri de çalışır. Testleri çalıştırmadan önce test veritabanına migration uygulanmış olmalıdır.
+Test projesi `TestConnection` User Secret'ını kullanır ve varsayılan olarak yalnız `vet360_test_db` ile `vet360_test_runner` birleşimini kabul eder. Bağlantı açılmadan önce connection string; açıldıktan sonra gerçek `current_database()` değeri denetlenir. İzole Aşama 5 doğrulamasında yalnız süreç kapsamındaki `VET360_TEST_CONNECTION` ve `VET360_TEST_EXPECTED_DATABASE=vet360_stage5_verify_db` değişkenleri kullanılabilir; bu ikinci ad açık izin listesindedir. Identity HTTP test sunucusu uygulama bağlantısını da doğrulanmış test bağlantısına yönlendirir ve gerçek uygulama veritabanına test kaydı yazmaz.
+
+Test paketi 31 model doğrulama, 23 PostgreSQL veri modeli entegrasyon ve 41 Identity/PostgreSQL HTTP entegrasyon senaryosunu kapsar. Toplam 95 test; parola politikası ve kilitleme, atomik rol ataması, eski üye erişimi, demo yönetici oturum geçersizleştirmesi, test veritabanı izolasyonu, yetkisiz erişim, antiforgery koruması ve kayıt/giriş/çıkış akışlarını doğrular.

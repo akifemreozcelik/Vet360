@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<section class="container py-5 mt-5">
+    <div class="card shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <p class="text-uppercase text-success fw-semibold mb-2">Admin</p>
+            <h1 class="h2">Yönetim Paneli</h1>
+            <p class="mb-0">Merhaba, @User.FindFirst("first_name")?.Value. Bu alan yalnızca Admin rolüne açıktır.</p>
+        </div>
+    </div>
+</section>
