@@ -1,0 +1,63 @@
+@model ClinicWorkingHoursViewModel
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading">
+    <div>
+        <p class="text-uppercase text-success fw-semibold mb-2">@Model.ClinicName</p>
+        <h1>Çalışma Saatleri</h1>
+    </div>
+</div>
+
+<div class="card admin-card">
+    <div class="card-body">
+        <form asp-action="WorkingHours" method="post">
+            @Html.AntiForgeryToken()
+            <input asp-for="ClinicId" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Gün</th>
+                            <th>Açılış</th>
+                            <th>Kapanış</th>
+                            <th>Kapalı</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var index = 0; index < Model.Days.Count; index++)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@Model.Days[index].DayName</strong>
+                                    <input type="hidden" name="Days[@index].Id" value="@Model.Days[index].Id" />
+                                    <input type="hidden" name="Days[@index].DayOfWeek" value="@((int)Model.Days[index].DayOfWeek)" />
+                                    <input type="hidden" name="Days[@index].DayName" value="@Model.Days[index].DayName" />
+                                </td>
+                                <td>
+                                    <input name="Days[@index].StartTime" type="time"
+                                           value="@(Model.Days[index].StartTime?.ToString("HH\\:mm") ?? "")"
+                                           class="form-control" />
+                                </td>
+                                <td>
+                                    <input name="Days[@index].EndTime" type="time"
+                                           value="@(Model.Days[index].EndTime?.ToString("HH\\:mm") ?? "")"
+                                           class="form-control" />
+                                </td>
+                                <td>
+                                    <input name="Days[@index].IsClosed" type="checkbox" value="true"
+                                           class="form-check-input" checked="@Model.Days[index].IsClosed" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn-primary">Çalışma saatlerini kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Panele dön</a>
+        </form>
+    </div>
+</div>

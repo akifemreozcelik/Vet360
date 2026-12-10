@@ -73,8 +73,8 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
         var body = await GetRenderedTextAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Aşama 5", body);
-        Assert.Contains("Kimlik Doğrulama ve Yetkilendirme", body);
+        Assert.Contains("Aşama 6", body);
+        Assert.Contains("Admin Paneli ve Klinik Yönetimi", body);
     }
 
     [Fact]

@@ -57,6 +57,8 @@ Tek klinik hedeflense de model birden fazla klinik kaydını ve ilişkilerini de
 
 Kapalı olmayan bir aralıkta `EndTime`, `StartTime` değerinden sonra olmalıdır. `IsClosed` true ise saat aralığı karşılaştırılmaz.
 
+`20261207175546_AddClinicWorkingHourUniqueDay` migration'ı `(ClinicId, DayOfWeek)` kolonlarında `UX_ClinicWorkingHours_ClinicId_DayOfWeek` benzersiz indeksini ekler. Böylece aynı klinik için bir güne birden fazla çalışma saat kaydı oluşturulamaz. Tek klinik kuralı uygulama katmanında, Serialize transaction ve PostgreSQL transaction advisory lock ile korunur.
+
 ### Service
 
 | Alan | Tür | Zorunluluk / ilişki |

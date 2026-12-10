@@ -9,9 +9,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Vet360.Web.Authorization;
-using Vet360.Web.Data;
 using Vet360.Web.Models.Entities;
 using Vet360.Web.Security;
+using Vet360.Web.Data;
 using Xunit;
 
 namespace Vet360.Tests;
@@ -73,6 +73,43 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
             using var scope = Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             await EnsureTestDatabaseAsync(database);
+            var appointmentNotes = await database.ExaminationNotes.ToListAsync();
+            if (appointmentNotes.Count > 0)
+            {
+                database.ExaminationNotes.RemoveRange(appointmentNotes);
+            }
+            var appointments = await database.Appointments.ToListAsync();
+            if (appointments.Count > 0)
+            {
+                database.Appointments.RemoveRange(appointments);
+            }
+            var workingHours = await database.ClinicWorkingHours.ToListAsync();
+            if (workingHours.Count > 0)
+            {
+                database.ClinicWorkingHours.RemoveRange(workingHours);
+            }
+            var services = await database.Services.ToListAsync();
+            if (services.Count > 0)
+            {
+                database.Services.RemoveRange(services);
+            }
+            var veterinarians = await database.Veterinarians.ToListAsync();
+            if (veterinarians.Count > 0)
+            {
+                database.Veterinarians.RemoveRange(veterinarians);
+            }
+            var pets = await database.Pets.ToListAsync();
+            if (pets.Count > 0)
+            {
+                database.Pets.RemoveRange(pets);
+            }
+            var clinics = await database.Clinics.ToListAsync();
+            if (clinics.Count > 0)
+            {
+                database.Clinics.RemoveRange(clinics);
+            }
+            await database.SaveChangesAsync();
+
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var users = await userManager.Users

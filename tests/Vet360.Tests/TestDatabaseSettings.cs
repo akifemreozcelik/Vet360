@@ -7,7 +7,8 @@ internal static class TestDatabaseSettings
 {
     internal const string ExpectedUser = "vet360_test_runner";
     private const string DefaultDatabase = "vet360_test_db";
-    private static readonly string[] AllowedDatabases = [DefaultDatabase, "vet360_stage5_verify_db"];
+    private static readonly string[] AllowedDatabases =
+        [DefaultDatabase, "vet360_stage5_verify_db", "vet360_stage6_verify_db"];
 
     internal static string ExpectedDatabase
         => Environment.GetEnvironmentVariable("VET360_TEST_EXPECTED_DATABASE") ?? DefaultDatabase;

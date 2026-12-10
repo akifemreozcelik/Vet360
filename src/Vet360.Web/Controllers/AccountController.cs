@@ -156,21 +156,3 @@ public class AccountController(
         }
     }
 }
-
-[Authorize(Roles = RoleNames.Admin)]
-public class AdminController : Controller
-{
-    public IActionResult Index() => View();
-}
-
-[Authorize(Roles = RoleNames.Veterinarian)]
-public class VeterinarianController : Controller
-{
-    public IActionResult Index() => View();
-}
-
-[Authorize(Roles = RoleNames.Member)]
-public class MemberController : Controller
-{
-    public IActionResult Index() => View();
-}

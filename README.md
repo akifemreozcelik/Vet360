@@ -83,6 +83,10 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 - Kayıt olan kullanıcılar yalnızca `Member` rolü alır. Yönetici rolü yalnızca Development ortamında, açıkça etkinleştirilmiş demo hesap kurulumu ile atanır.
 - Parola politikası, başarısız giriş kilitlemesi, güvenli oturum çerezi ayarları ve POST/antiforgery korumalı çıkış etkinleştirildi.
 - Rol panelleri şu an erişim kontrollü başlangıç ekranlarıdır; klinik ve randevu yönetim iş akışları henüz geliştirilmedi.
+- Aşama 6 kapsamında Admin dashboard; tek klinik yönetimi; haftalık çalışma saatleri; hizmet listeleme, arama, filtreleme, ekleme, güncelleme, detay, pasife alma ve silme işlemleri kullanıma alındı.
+- Dashboard gerçek `Clinic`, `Service`, `Veterinarian`, `Pet` ve `Appointment` kayıt sayımlarını LINQ ile gösterir.
+- Çalışma günleri `(ClinicId, DayOfWeek)` benzersizliğiyle korunur. Hizmet ücretleri Türkçe virgüllü girişle doğru `decimal`/PostgreSQL `numeric(10,2)` değerine çevrilir.
+- Randevu geçmişi olan bir hizmet silinemez; geçmiş veriler korunur ve kullanıcı pasife alma seçeneğini kullanabilir.
 - Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
 - Uygulama geliştirme süreci devam etmektedir.
 
@@ -127,7 +131,7 @@ Entity Framework Core, Npgsql ve `dotnet-ef` sürümleri proje dosyaları ve `do
 
 ## PostgreSQL ve User Secrets
 
-Uygulama ve entegrasyon testleri ayrı PostgreSQL rolleri ve bağlantı anahtarları kullanır. `vet360_app` yalnız `vet360_db` uygulama veritabanına; `vet360_test_runner` ise yalnız açıkça izin verilen test veritabanına bağlanmalıdır. Test rolüne superuser, `CREATEDB` veya `CREATEROLE` yetkisi vermeyin ve `vet360_db` bağlantısını PostgreSQL seviyesinde reddedin. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın; her projeye Secret Manager ile ekleyin:
+Uygulama ve entegrasyon testleri ayrı PostgreSQL rolleri kullanır. `vet360_app` yalnız `vet360_db` uygulama veritabanına; `vet360_test_runner` ise yalnız açıkça izin verilen test veritabanına bağlanmalıdır. Test rolüne superuser, `CREATEDB` veya `CREATEROLE` yetkisi vermeyin ve `vet360_db` bağlantısını PostgreSQL seviyesinde reddedin. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vet360_db;Username=vet360_app;Password=<yerel-parolaniz>" --project src/Vet360.Web
@@ -170,6 +174,6 @@ Uygulama `http://localhost:5072` adresinde açılır. Durdurmak için `Ctrl+C` k
 dotnet test
 ```
 
-Test projesi `TestConnection` User Secret'ını kullanır ve varsayılan olarak yalnız `vet360_test_db` ile `vet360_test_runner` birleşimini kabul eder. Bağlantı açılmadan önce connection string; açıldıktan sonra gerçek `current_database()` değeri denetlenir. İzole Aşama 5 doğrulamasında yalnız süreç kapsamındaki `VET360_TEST_CONNECTION` ve `VET360_TEST_EXPECTED_DATABASE=vet360_stage5_verify_db` değişkenleri kullanılabilir; bu ikinci ad açık izin listesindedir. Identity HTTP test sunucusu uygulama bağlantısını da doğrulanmış test bağlantısına yönlendirir ve gerçek uygulama veritabanına test kaydı yazmaz.
+Test projesi `TestConnection` User Secret'ını kullanır ve yalnızca `vet360_test_db` veritabanına bağlanmayı kabul eder. Identity HTTP test sunucusu da uygulama bağlantısını bu test veritabanına yönlendirir; gerçek uygulama veritabanına test kaydı yazmaz. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
 
-Test paketi 31 model doğrulama, 23 PostgreSQL veri modeli entegrasyon ve 41 Identity/PostgreSQL HTTP entegrasyon senaryosunu kapsar. Toplam 95 test; parola politikası ve kilitleme, atomik rol ataması, eski üye erişimi, demo yönetici oturum geçersizleştirmesi, test veritabanı izolasyonu, yetkisiz erişim, antiforgery koruması ve kayıt/giriş/çıkış akışlarını doğrular.
+Test paketi 31 model doğrulama, 23 PostgreSQL veri modeli entegrasyon, 41 Identity/PostgreSQL HTTP entegrasyonu ve Aşama 6 Admin/klinik/hizmet entegrasyon senaryolarını kapsar. Bağlantı açılmadan önce connection string; açıldıktan sonra gerçek `current_database()` değeri doğrulanır. Varsayılan `vet360_test_db` dışında yalnız süreç kapsamındaki açık izin listeli Aşama 5/6 doğrulama veritabanları kullanılabilir; uygulama DB’sine test verisi yazılmaz.

@@ -36,6 +36,9 @@ public class PostgreSqlIntegrationTests
         var migrations = await scope.Context.Database.GetAppliedMigrationsAsync();
 
         Assert.Contains(migrations, migration => migration.EndsWith("_InitialCreate", StringComparison.Ordinal));
+        Assert.Contains(
+            migrations,
+            migration => migration.EndsWith("_AddClinicWorkingHourUniqueDay", StringComparison.Ordinal));
     }
 
     [Fact]

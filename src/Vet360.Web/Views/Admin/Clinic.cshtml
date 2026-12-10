@@ -1,0 +1,46 @@
+@model ClinicViewModel
+@{
+    ViewData["Title"] = "Klinik Bilgileri";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading">
+    <div>
+        <p class="text-uppercase text-success fw-semibold mb-2">Tek Klinik Ayarı</p>
+        <h1>Klinik Bilgileri</h1>
+    </div>
+</div>
+
+<div class="card admin-card">
+    <div class="card-body">
+        <form asp-action="Clinic" method="post">
+            @Html.AntiForgeryToken()
+            <input asp-for="Id" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label"></label>
+                <textarea asp-for="Address" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" class="form-control" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">@(Model.Id == 0 ? "Klinik oluştur" : "Bilgileri güncelle")</button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">Panele dön</a>
+        </form>
+    </div>
+</div>

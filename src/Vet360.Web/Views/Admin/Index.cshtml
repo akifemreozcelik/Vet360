@@ -1,13 +1,46 @@
 @{
     ViewData["Title"] = "Yönetim Paneli";
+    Layout = "_AdminLayout";
 }
 
-<section class="container py-5 mt-5">
-    <div class="card shadow-sm">
-        <div class="card-body p-4 p-md-5">
-            <p class="text-uppercase text-success fw-semibold mb-2">Admin</p>
-            <h1 class="h2">Yönetim Paneli</h1>
-            <p class="mb-0">Merhaba, @User.FindFirst("first_name")?.Value. Bu alan yalnızca Admin rolüne açıktır.</p>
+@model AdminDashboardViewModel
+
+<section>
+    <div class="admin-page-heading">
+        <div>
+            <p class="text-uppercase text-success fw-semibold mb-2">Genel Bakış</p>
+            <h1>Yönetim Paneli</h1>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card"><span>Toplam hizmet</span><strong>@Model.TotalServices</strong></div>
+        </div>
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card"><span>Aktif hizmet</span><strong>@Model.ActiveServices</strong></div>
+        </div>
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card"><span>Toplam veteriner</span><strong>@Model.TotalVeterinarians</strong></div>
+        </div>
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card"><span>Kayıtlı evcil hayvan</span><strong>@Model.TotalPets</strong></div>
+        </div>
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card"><span>Toplam randevu</span><strong>@Model.TotalAppointments</strong></div>
+        </div>
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card stat-card-accent"><span>Bekleyen randevu</span><strong>@Model.PendingAppointments</strong></div>
+        </div>
+    </div>
+
+    <div class="card admin-card">
+        <div class="card-header"><h2 class="h5 mb-0">Hızlı İşlemler</h2></div>
+        <div class="card-body d-flex flex-wrap gap-2">
+            <a asp-action="Clinic" class="btn btn-outline-primary">Klinik bilgilerini düzenle</a>
+            <a asp-action="WorkingHours" class="btn btn-outline-primary">Çalışma saatlerini yönet</a>
+            <a asp-controller="Services" asp-action="Create" class="btn btn-primary">Yeni hizmet ekle</a>
+            <a asp-controller="Services" asp-action="Index" class="btn btn-outline-primary">Hizmetleri görüntüle</a>
         </div>
     </div>
 </section>

@@ -1,0 +1,36 @@
+@model Service
+@{
+    ViewData["Title"] = "Hizmet Silme Onayı";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading">
+    <div><p class="text-uppercase text-danger fw-semibold mb-2">Silme Onayı</p><h1>@Model.Name</h1></div>
+</div>
+
+<div class="card admin-card">
+    <div class="card-body">
+        @if (ViewBag.HasAppointments == true)
+        {
+            <div class="alert alert-warning">
+                Bu hizmetin randevu geçmişi olduğu için silinemez. Randevu ve muayene kayıtları korunmalıdır.
+            </div>
+        }
+        else
+        {
+            <p>Bu hizmeti kalıcı olarak silmek istediğinizden emin misiniz?</p>
+        }
+        @if (ViewBag.HasAppointments != true)
+        {
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger">Hizmeti sil</button>
+            </form>
+        }
+        <form asp-action="Deactivate" asp-route-id="@Model.Id" method="post" class="d-inline ms-2">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-warning">Pasife al</button>
+        </form>
+        <a asp-action="Index" class="btn btn-outline-secondary ms-2">Vazgeç</a>
+    </div>
+</div>

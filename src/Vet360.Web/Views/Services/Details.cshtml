@@ -1,0 +1,26 @@
+@model Service
+@{
+    ViewData["Title"] = "Hizmet Detayı";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading">
+    <div><p class="text-uppercase text-success fw-semibold mb-2">Hizmet Detayı</p><h1>@Model.Name</h1></div>
+</div>
+
+<div class="card admin-card">
+    <div class="card-body">
+        <dl class="row mb-4">
+            <dt class="col-md-3">Açıklama</dt>
+            <dd class="col-md-9">@(Model.Description ?? "Açıklama girilmemiş.")</dd>
+            <dt class="col-md-3">Süre</dt>
+            <dd class="col-md-9">@Model.DurationMinutes dakika</dd>
+            <dt class="col-md-3">Ücret</dt>
+            <dd class="col-md-9">@Model.Price.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) TL</dd>
+            <dt class="col-md-3">Durum</dt>
+            <dd class="col-md-9">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
+        </dl>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+        <a asp-action="Index" class="btn btn-outline-secondary ms-2">Listeye dön</a>
+    </div>
+</div>

@@ -347,7 +347,9 @@ namespace Vet360.Web.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClinicId");
+                    b.HasIndex("ClinicId", "DayOfWeek")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ClinicWorkingHours_ClinicId_DayOfWeek");
 
                     b.ToTable("ClinicWorkingHours", null, t =>
                         {

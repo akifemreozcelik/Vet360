@@ -82,6 +82,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             entity.Property(hours => hours.StartTime).HasColumnType("time without time zone");
             entity.Property(hours => hours.EndTime).HasColumnType("time without time zone");
+            entity.HasIndex(hours => new { hours.ClinicId, hours.DayOfWeek })
+                .IsUnique()
+                .HasDatabaseName("UX_ClinicWorkingHours_ClinicId_DayOfWeek");
         });
     }
 
