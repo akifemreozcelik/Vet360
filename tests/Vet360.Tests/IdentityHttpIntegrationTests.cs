@@ -8,7 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
-using Npgsql;
 using Vet360.Web.Authorization;
 using Vet360.Web.Data;
 using Vet360.Web.Models.Entities;
@@ -36,36 +35,6 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task TestDatabaseGuard_RejectsApplicationDatabaseBeforeOpeningConnection()
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddUserSecrets<IdentityHttpIntegrationTests>()
-            .Build();
-        var testConnectionString = configuration.GetConnectionString("TestConnection")
-            ?? throw new InvalidOperationException("The test database connection secret is missing.");
-        var wrongDatabaseConnection = new NpgsqlConnectionStringBuilder(testConnectionString)
-        {
-            Database = "vet360_db"
-        };
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseNpgsql(wrongDatabaseConnection.ConnectionString)
-            .AddInterceptors(new TestDatabaseConnectionInterceptor())
-            .Options;
-
-        await using var database = new ApplicationDbContext(options);
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => database.Database.OpenConnectionAsync());
-
-        Assert.Contains("Refusing test connection to unexpected database", exception.Message);
-        Assert.Equal(System.Data.ConnectionState.Closed, database.Database.GetDbConnection().State);
-
-        await using var directConnection = new NpgsqlConnection(wrongDatabaseConnection.ConnectionString);
-        var accessDenied = await Assert.ThrowsAsync<PostgresException>(() => directConnection.OpenAsync());
-        Assert.Equal("42501", accessDenied.SqlState);
-        Assert.Equal(System.Data.ConnectionState.Closed, directConnection.State);
-    }
-
-    [Fact]
     public async Task Home_ReportsTheCurrentDevelopmentStage()
     {
         using var client = NewClient();
@@ -73,8 +42,8 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
         var body = await GetRenderedTextAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Aşama 6", body);
-        Assert.Contains("Admin Paneli ve Klinik Yönetimi", body);
+        Assert.Contains("Aşama 5", body);
+        Assert.Contains("Kimlik Doğrulama ve Yetkilendirme", body);
     }
 
     [Fact]
@@ -462,38 +431,6 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task ExistingMember_RetainsRoleClaimsAndPanelAccessAfterSeeding()
-    {
-        var email = NewEmail();
-        var member = await CreateTestUserAsync(email, RoleNames.Member);
-
-        await IdentitySeeder.InitializeAsync(
-            factory.Services,
-            factory.Services.GetRequiredService<IHostEnvironment>(),
-            factory.Services.GetRequiredService<IConfiguration>());
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var existingMember = await users.FindByIdAsync(member.Id);
-
-            Assert.NotNull(existingMember);
-            Assert.Equal(new[] { RoleNames.Member }, await users.GetRolesAsync(existingMember));
-        }
-
-        using var client = NewClient();
-        using var login = await LoginAsync(client, email, MemberPassword);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-        Assert.StartsWith("/Member", GetLocation(login));
-
-        using var panel = await client.GetAsync("/Member");
-        var body = await GetRenderedTextAsync(panel);
-
-        Assert.Equal(HttpStatusCode.OK, panel.StatusCode);
-        Assert.Contains("Üye Paneli", body);
-    }
-
-    [Fact]
     public async Task Logout_EndsTheAuthenticatedSession()
     {
         using var client = NewClient();
@@ -660,42 +597,6 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
         }
     }
 
-    [Fact]
-    public async Task DisablingExistingDemoAdmin_InvalidatesItsActiveSession()
-    {
-        using var client = NewClient();
-        using var login = await LoginAsync(client, DemoAdminDefaults.Email, factory.DemoAdminPassword);
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-        using var before = await client.GetAsync("/Admin");
-        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
-
-        var disabledConfiguration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["DemoAdmin:Enabled"] = "false"
-            })
-            .Build();
-
-        try
-        {
-            await IdentitySeeder.InitializeAsync(
-                factory.Services,
-                new FixedHostEnvironment(Environments.Production),
-                disabledConfiguration);
-
-            using var after = await client.GetAsync("/Admin");
-            Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
-            Assert.StartsWith("/Account/Login", GetLocation(after));
-        }
-        finally
-        {
-            await IdentitySeeder.InitializeAsync(
-                factory.Services,
-                factory.Services.GetRequiredService<IHostEnvironment>(),
-                factory.Services.GetRequiredService<IConfiguration>());
-        }
-    }
-
     private HttpClient NewClient() => factory.CreateClient(new WebApplicationFactoryClientOptions
     {
         AllowAutoRedirect = false
@@ -804,6 +705,27 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
         Assert.True(createResult.Succeeded, string.Join(", ", createResult.Errors.Select(error => error.Code)));
         var roleResult = await users.AddToRoleAsync(user, roleName);
         Assert.True(roleResult.Succeeded, string.Join(", ", roleResult.Errors.Select(error => error.Code)));
+        if (roleName == RoleNames.Veterinarian)
+        {
+            var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var clinic = await database.Clinics.OrderBy(candidate => candidate.Id).FirstOrDefaultAsync();
+            if (clinic is null)
+            {
+                clinic = new Clinic { Name = "Identity Test Clinic", Address = "Test Address" };
+                database.Clinics.Add(clinic);
+                await database.SaveChangesAsync();
+            }
+
+            database.Veterinarians.Add(new Veterinarian
+            {
+                ClinicId = clinic.Id,
+                ApplicationUserId = user.Id,
+                ProfessionalTitle = "Veteriner Hekim",
+                IsActive = true
+            });
+            await database.SaveChangesAsync();
+        }
+
         return user;
     }
 

@@ -1,0 +1,48 @@
+@model VeterinarianDetailsViewModel
+@{
+    ViewData["Title"] = "Veteriner Detayları";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading">
+    <div><p class="text-uppercase text-success fw-semibold mb-2">@Model.ClinicName</p><h1>@Model.FirstName @Model.LastName</h1><p class="text-muted mb-0">@Model.ProfessionalTitle</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye dön</a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Profili düzenle</a>
+    <a asp-action="Specializations" asp-route-id="@Model.Id" class="btn btn-outline-primary">Uzmanlıklar</a>
+    <a asp-action="Services" asp-route-id="@Model.Id" class="btn btn-outline-primary">Hizmetler</a>
+    <a asp-action="Availability" asp-route-id="@Model.Id" class="btn btn-outline-primary">Müsaitlik</a>
+    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Profili sil</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card admin-card h-100"><div class="card-header"><h2 class="h5 mb-0">Hesap ve profil</h2></div><div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">E-posta</dt><dd class="col-sm-8">@Model.Email</dd>
+            <dt class="col-sm-4">Telefon</dt><dd class="col-sm-8">@(Model.PhoneNumber ?? "—")</dd>
+            <dt class="col-sm-4">Durum</dt><dd class="col-sm-8">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
+            <dt class="col-sm-4">Açıklama</dt><dd class="col-sm-8">@(Model.Description ?? "—")</dd>
+        </dl>
+    </div></div></div>
+    <div class="col-lg-7"><div class="card admin-card h-100"><div class="card-header"><h2 class="h5 mb-0">Uzmanlıklar ve hizmetler</h2></div><div class="card-body">
+        <h3 class="h6">Uzmanlık alanları</h3>
+        <p>@(Model.Specializations.Count == 0 ? "Henüz uzmanlık alanı seçilmedi." : string.Join(", ", Model.Specializations))</p>
+        <h3 class="h6 mt-4">Hizmetler</h3>
+        @if (Model.Services.Count == 0) { <p class="text-muted mb-0">Henüz hizmet atanmadı.</p> }
+        else
+        {
+            <ul class="mb-0">@foreach (var service in Model.Services) { <li>@service.Name @(service.IsActive ? "" : "(Pasif)")</li> }</ul>
+        }
+    </div></div></div>
+    <div class="col-12"><div class="card admin-card"><div class="card-header"><h2 class="h5 mb-0">Haftalık müsaitlik</h2></div><div class="card-body">
+        @if (Model.Availabilities.Count == 0) { <p class="text-muted mb-0">Henüz müsaitlik saati eklenmedi.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Gün</th><th>Saat</th></tr></thead><tbody>
+                @foreach (var availability in Model.Availabilities) { <tr><td>@availability.DayName</td><td>@availability.StartTime.ToString("HH:mm")–@availability.EndTime.ToString("HH:mm")</td></tr> }
+            </tbody></table></div>
+        }
+    </div></div></div>
+</div>

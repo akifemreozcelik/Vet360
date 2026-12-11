@@ -1,0 +1,24 @@
+@model VeterinarianDetailsViewModel
+@{
+    ViewData["Title"] = "Veteriner Sil";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-danger fw-semibold mb-2">Klinik Ekibi</p><h1>Veteriner Profilini Sil</h1></div></div>
+
+<div class="card admin-card"><div class="card-body">
+    <h2 class="h5">@Model.FirstName @Model.LastName</h2>
+    <p>Bu işlem veteriner profilini ve yalnızca Veteriner rolüne sahip bağımsız hesabını siler.</p>
+    @if (Model.HasHistory)
+    {
+        <div class="alert alert-warning">Geçmiş randevu veya aşı kaydı bulunduğu için profil silinemez. Hesabı pasife alarak panel erişimini kapatabilirsiniz.</div>
+    }
+    else
+    {
+        <div class="alert alert-info">Başka bir role, evcil hayvan kaydına veya tarihsel kayda bağlı hesaplar silinmez. Böyle bir ilişki varsa işlem reddedilir.</div>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Profil ve hesabı sil</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    }
+</div></div>

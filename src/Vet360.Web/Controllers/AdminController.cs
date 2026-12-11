@@ -193,11 +193,43 @@ public class AdminController(ApplicationDbContext database) : Controller
             return View(model);
         }
 
-        await using var transaction = await database.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable);
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        await PostgreSqlAdvisoryLocks.AcquireAdminManagementAsync(database);
+        clinic = await database.Clinics.AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.Id == model.ClinicId);
+        if (clinic is null)
+        {
+            await transaction.RollbackAsync();
+            return NotFound();
+        }
 
         try
         {
+            var scheduledHours = model.Days!.ToDictionary(day => day.DayOfWeek);
+            var existingAvailabilities = await database.VeterinarianAvailabilities.AsNoTracking()
+                .Where(availability => availability.Veterinarian.ClinicId == clinic.Id)
+                .Select(availability => new
+                {
+                    availability.DayOfWeek,
+                    availability.StartTime,
+                    availability.EndTime
+                })
+                .ToListAsync();
+            var invalidAvailability = existingAvailabilities.FirstOrDefault(availability =>
+                !scheduledHours.TryGetValue(availability.DayOfWeek, out var hours)
+                || hours.IsClosed
+                || availability.StartTime < hours.StartTime.GetValueOrDefault()
+                || availability.EndTime > hours.EndTime.GetValueOrDefault());
+            if (invalidAvailability is not null)
+            {
+                await transaction.RollbackAsync();
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Klinik saatleri, mevcut veteriner müsaitliklerini kapsamalıdır. Önce müsaitlikleri güncelleyin.");
+                model.ClinicName = clinic.Name;
+                return View(model);
+            }
+
             var existing = await database.ClinicWorkingHours
                 .Where(hours => hours.ClinicId == clinic.Id)
                 .ToListAsync();

@@ -1,0 +1,27 @@
+@model VeterinarianCreateViewModel
+@{
+    ViewData["Title"] = "Veteriner Ekle";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading">
+    <div><p class="text-uppercase text-success fw-semibold mb-2">Klinik Ekibi</p><h1>Veteriner Ekle</h1></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye dön</a>
+</div>
+
+<div class="card admin-card"><div class="card-body">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="FirstName" class="form-label"></label><input asp-for="FirstName" class="form-control" /><span asp-validation-for="FirstName" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="LastName" class="form-label"></label><input asp-for="LastName" class="form-control" /><span asp-validation-for="LastName" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="email" /><span asp-validation-for="Email" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /><span asp-validation-for="PhoneNumber" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="ProfessionalTitle" class="form-label"></label><input asp-for="ProfessionalTitle" class="form-control" /><span asp-validation-for="ProfessionalTitle" class="text-danger"></span></div>
+            <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger"></span><small class="form-text">Parola, sistemin mevcut Identity güvenlik kurallarına uymalıdır.</small></div>
+            <div class="col-md-6"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Hesap ve profili oluştur</button></div>
+    </form>
+</div></div>

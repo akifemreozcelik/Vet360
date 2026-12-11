@@ -1,0 +1,18 @@
+@model VeterinarianAvailabilityViewModel
+@{
+    ViewData["Title"] = "Müsaitlik Düzenle";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-success fw-semibold mb-2">@ViewBag.VeterinarianName</p><h1>Müsaitlik Düzenle</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <form asp-action="EditAvailability" asp-route-id="@ViewBag.VeterinarianId" asp-route-availabilityId="@ViewBag.AvailabilityId" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="DayOfWeek" class="form-label"></label><select asp-for="DayOfWeek" asp-items="Html.GetEnumSelectList<DayOfWeek>()" class="form-select"></select><span asp-validation-for="DayOfWeek" class="text-danger"></span></div>
+            <div class="col-md-4"><label asp-for="StartTime" class="form-label"></label><input asp-for="StartTime" type="time" value="@Model.StartTime?.ToString("HH:mm")" class="form-control" /><span asp-validation-for="StartTime" class="text-danger"></span></div>
+            <div class="col-md-4"><label asp-for="EndTime" class="form-label"></label><input asp-for="EndTime" type="time" value="@Model.EndTime?.ToString("HH:mm")" class="form-control" /><span asp-validation-for="EndTime" class="text-danger"></span></div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Kaydet</button><a asp-action="Availability" asp-route-id="@ViewBag.VeterinarianId" class="btn btn-outline-secondary ms-2">İptal</a></div>
+    </form>
+</div></div>

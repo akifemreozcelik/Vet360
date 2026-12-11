@@ -1,0 +1,31 @@
+@model VeterinarianSpecializationsViewModel
+@{
+    ViewData["Title"] = "Veteriner Uzmanlıkları";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-success fw-semibold mb-2">@Model.VeterinarianName</p><h1>Uzmanlık Alanları</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <form asp-action="Specializations" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        @if (Model.Options.Count == 0)
+        {
+            <p class="text-muted">Önce uzmanlık alanı tanımlayın.</p>
+        }
+        else
+        {
+            <div class="row g-2">
+                @foreach (var option in Model.Options)
+                {
+                    <div class="col-md-6">
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" name="SpecializationIds" value="@option.Id" checked="@option.IsSelected" />
+                            <span class="form-check-label">@option.Name</span>
+                        </label>
+                    </div>
+                }
+            </div>
+        }
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Uzmanlıkları kaydet</button><a asp-action="Index" class="btn btn-outline-secondary ms-2">İptal</a></div>
+    </form>
+</div></div>

@@ -10,7 +10,9 @@ using Vet360.Web.Models.ViewModels;
 namespace Vet360.Web.Controllers;
 
 [Authorize(Roles = RoleNames.Admin)]
-public class ServicesController(ApplicationDbContext database) : Controller
+public class ServicesController(
+    ApplicationDbContext database,
+    ILogger<ServicesController> logger) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(string? search, bool? active, string? sort)
@@ -102,8 +104,7 @@ public class ServicesController(ApplicationDbContext database) : Controller
             return BadRequest("Manipüle edilmiş hizmet kimliği kabul edilmedi.");
         }
 
-        var service = await database.Services.FirstOrDefaultAsync(candidate => candidate.Id == id);
-        if (service is null)
+        if (!await database.Services.AsNoTracking().AnyAsync(candidate => candidate.Id == id))
         {
             return NotFound();
         }
@@ -122,6 +123,16 @@ public class ServicesController(ApplicationDbContext database) : Controller
             return View(model);
         }
 
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        await PostgreSqlAdvisoryLocks.AcquireAdminManagementAsync(database);
+        var service = await database.Services
+            .FirstOrDefaultAsync(candidate => candidate.Id == id);
+        if (service is null)
+        {
+            await transaction.RollbackAsync();
+            return NotFound();
+        }
+
         service.Name = model.Name.Trim();
         service.Description = NormalizeOptional(model.Description);
         service.DurationMinutes = model.DurationMinutes;
@@ -131,9 +142,12 @@ public class ServicesController(ApplicationDbContext database) : Controller
         try
         {
             await database.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
+            await transaction.RollbackAsync();
+            logger.LogError(exception, "Service update failed for {ServiceId}.", id);
             ModelState.AddModelError(string.Empty, "Hizmet güncellenemedi. Girilen bilgileri kontrol edin.");
             return View(model);
         }
@@ -162,17 +176,21 @@ public class ServicesController(ApplicationDbContext database) : Controller
     [ActionName("Delete")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        await PostgreSqlAdvisoryLocks.AcquireAdminManagementAsync(database);
         var service = await database.Services
             .Include(candidate => candidate.Appointments)
             .Include(candidate => candidate.VeterinarianServices)
             .FirstOrDefaultAsync(candidate => candidate.Id == id);
         if (service is null)
         {
+            await transaction.RollbackAsync();
             return NotFound();
         }
 
         if (service.Appointments.Count > 0)
         {
+            await transaction.RollbackAsync();
             TempData["Error"] = "Randevu geçmişi olan hizmet silinemez. Hizmeti pasife alabilirsiniz.";
             return RedirectToAction(nameof(Delete), new { id });
         }
@@ -181,9 +199,12 @@ public class ServicesController(ApplicationDbContext database) : Controller
         {
             database.Services.Remove(service);
             await database.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
+            await transaction.RollbackAsync();
+            logger.LogWarning(exception, "Service deletion failed for {ServiceId}.", id);
             TempData["Error"] = "Hizmet silinemedi. İlişkili kayıtları kontrol edin.";
             return RedirectToAction(nameof(Delete), new { id });
         }
@@ -196,9 +217,12 @@ public class ServicesController(ApplicationDbContext database) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deactivate(int id)
     {
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        await PostgreSqlAdvisoryLocks.AcquireAdminManagementAsync(database);
         var service = await database.Services.FirstOrDefaultAsync(candidate => candidate.Id == id);
         if (service is null)
         {
+            await transaction.RollbackAsync();
             return NotFound();
         }
 
@@ -206,9 +230,12 @@ public class ServicesController(ApplicationDbContext database) : Controller
         try
         {
             await database.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
+            await transaction.RollbackAsync();
+            logger.LogError(exception, "Service deactivation failed for {ServiceId}.", id);
             TempData["Error"] = "Hizmet pasife alınamadı.";
             return RedirectToAction(nameof(Index));
         }
@@ -240,6 +267,18 @@ public class ServicesController(ApplicationDbContext database) : Controller
             return View("Create", model);
         }
 
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        await PostgreSqlAdvisoryLocks.AcquireAdminManagementAsync(database);
+        clinic = await database.Clinics.AsNoTracking()
+            .OrderBy(candidate => candidate.Id)
+            .FirstOrDefaultAsync();
+        if (clinic is null)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Önce klinik bilgilerini oluşturun.";
+            return RedirectToAction(nameof(AdminController.Clinic), "Admin");
+        }
+
         var service = new Service
         {
             ClinicId = clinic.Id,
@@ -254,9 +293,12 @@ public class ServicesController(ApplicationDbContext database) : Controller
         try
         {
             await database.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
+            await transaction.RollbackAsync();
+            logger.LogError(exception, "Service creation failed.");
             ModelState.AddModelError(string.Empty, "Hizmet oluşturulamadı. Girilen bilgileri kontrol edin.");
             return View("Create", model);
         }

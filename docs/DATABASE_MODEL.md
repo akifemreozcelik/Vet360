@@ -57,7 +57,7 @@ Tek klinik hedeflense de model birden fazla klinik kaydını ve ilişkilerini de
 
 Kapalı olmayan bir aralıkta `EndTime`, `StartTime` değerinden sonra olmalıdır. `IsClosed` true ise saat aralığı karşılaştırılmaz.
 
-`20261207175546_AddClinicWorkingHourUniqueDay` migration'ı `(ClinicId, DayOfWeek)` kolonlarında `UX_ClinicWorkingHours_ClinicId_DayOfWeek` benzersiz indeksini ekler. Böylece aynı klinik için bir güne birden fazla çalışma saat kaydı oluşturulamaz. Tek klinik kuralı uygulama katmanında, Serialize transaction ve PostgreSQL transaction advisory lock ile korunur.
+`20261207175546_AddClinicWorkingHourUniqueDay` migration'ı `(ClinicId, DayOfWeek)` kolonlarında `UX_ClinicWorkingHours_ClinicId_DayOfWeek` benzersiz indeksini ekler. Böylece aynı klinik için bir güne birden fazla çalışma saat kaydı oluşturulamaz. Tek klinik kuralı uygulama katmanında PostgreSQL transaction advisory lock ile korunur.
 
 ### Service
 
@@ -169,6 +169,17 @@ Model navigation'ı bir randevu için en fazla bir not hedefler. `AppointmentId`
 | `Veterinarian` → `Appointment` | 1-N |
 | `Service` → `Appointment` | 1-N |
 | `Appointment` → `ExaminationNote` | 1-0..1 |
+
+## Aşama 7 uygulama kuralları
+
+Aşama 7 mevcut PostgreSQL şemasını kullanır ve yeni migration gerektirmez.
+
+- Veteriner Identity hesabı ve `Veterinarian` profili aynı veritabanı transaction'ında oluşturulur. `ClinicId` ve `Veterinarian` rolü istemciden alınmaz; sunucuda atanır. E-posta, uygulama akışında benzersiz tutulur ve demo yönetici e-posta adresi veteriner hesabına ayrılamaz.
+- Yönetici veteriner bilgilerini değiştirebilir. Randevu veya aşı geçmişi, evcil hayvan sahipliği ya da ek rol bulunan hesap silinmez. Geçmiş kaydı olmayan ve yalnızca `Veterinarian` rolüne sahip bağımsız profil ile hesabı atomik olarak silinebilir.
+- Pasif veteriner veya profili bulunmayan Veterinarian rolündeki kullanıcı için her istek sırasında aktif profil kontrol edilir; rol claim'i yoksa veteriner paneline erişim verilmez. Kişisel panel kimliği URL'den değil oturumdaki Identity kullanıcı kimliğinden alınır ve yalnızca GET ekranıdır.
+- Uzmanlık adı, uygulama katmanında boşlukları normalize edip büyük/küçük harfe duyarsız denetlenir. Bu ad için şema seviyesinde unique index yoktur. Veteriner-uzmanlık ve veteriner-hizmet tekrarları bileşik primary key ile engellenir.
+- Veteriner müsaitlik kayıtları kliniğin açık olduğu gün ve saatler içinde kalmalı; aynı veterinerin aynı gündeki aralıkları çakışmamalıdır. Bitişik aralıklar (ör. 09:00–12:00 ve 12:00–13:00) geçerlidir. Çalışma saati ve müsaitlik değişiklikleri ortak PostgreSQL transaction advisory lock kullanır; mevcut müsaitliği geçersiz kılacak çalışma saati daraltması reddedilir.
+- Veteriner, uzmanlık, hizmet, müsaitlik, çalışma saati ve hesap oluşturma işlemleri ilgili akışlarda aynı advisory lock ile eşgüdümlenir. Kilit uygulama akışlarının eşzamanlı yazımlarını sıralar; veritabanı constraint'lerinin yerine geçmez.
 
 ## ER diyagramı
 
@@ -330,9 +341,9 @@ erDiagram
 ### Migration ve doğrulama durumu
 
 - Migration: [`20261207100846_InitialCreate`](../src/Vet360.Web/Data/Migrations/20261207100846_InitialCreate.cs); model snapshot [`ApplicationDbContextModelSnapshot.cs`](../src/Vet360.Web/Data/Migrations/ApplicationDbContextModelSnapshot.cs).
-- Migration `vet360_db` ve `vet360_test_db` üzerinde uygulanmıştır. Test veritabanı yalnızca User Secrets'taki `TestConnection` ile kullanılır; testler her senaryoyu transaction sonunda geri alır.
+- Migration `vet360_db` ve `vet360_test_db` üzerinde uygulanmıştır. Test veritabanı yalnızca User Secrets'taki `TestConnection` ile kullanılır; HTTP ve PostgreSQL entegrasyon testleri yalnızca bu test veritabanında çalışır, test fixture'ı kendi test kayıtlarını temizler.
 - Üretilen SQL scripti incelenmiş; Identity ve iş tabloları, anahtarlar, unique index'ler, check constraint'ler, kolon nullability ve veri tipleri canlı katalog sorgularıyla karşılaştırılmıştır.
 - Gerçek PostgreSQL entegrasyon testleri ve entity doğrulama testleri `dotnet test` ile çalıştırılır.
 - Migration sonrası model değişikliği denetimi `dotnet tool run dotnet-ef migrations has-pending-model-changes --project src/Vet360.Web --startup-project src/Vet360.Web` komutuyla yapılabilir.
 
-Kullanıcı/rol yönetim servisi, Identity giriş-kayıt akışları, yetkilendirme, randevu oluşturma/çakışma iş kuralları ve sonraki işlevler bu aşamanın kapsamı dışındadır.
+Identity giriş/kayıt ve rol bazlı yetkilendirme Aşama 5'te; klinik/hizmet yönetimi Aşama 6'da; veteriner ve uzmanlık yönetimi, hizmet/uzmanlık eşleştirmeleri, haftalık müsaitlik ve salt-okunur kişisel veteriner paneli Aşama 7'de uygulanmıştır. Randevu oluşturma/çakışma iş akışları ve evcil hayvan sağlık yönetimi sonraki aşamalara bırakılmıştır.

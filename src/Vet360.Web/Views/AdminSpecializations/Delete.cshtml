@@ -1,0 +1,22 @@
+@model Specialization
+@{
+    ViewData["Title"] = "Uzmanlık Alanı Sil";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-danger fw-semibold mb-2">Klinik Ekibi</p><h1>Uzmanlık Alanı Sil</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <h2 class="h5">@Model.Name</h2>
+    @if (Model.VeterinarianSpecializations.Count > 0)
+    {
+        <div class="alert alert-warning">Bu uzmanlık alanı @Model.VeterinarianSpecializations.Count veterinerle ilişkili. İlişkili kayıtlar varken silinemez.</div>
+    }
+    else
+    {
+        <p>Bu uzmanlık alanını silmek istediğinizden emin misiniz?</p>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Uzmanlık alanını sil</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    }
+</div></div>

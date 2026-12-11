@@ -60,10 +60,8 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
         });
         using var response = await client.GetAsync("/Account/Login");
         response.EnsureSuccessStatusCode();
-
         using var scope = Services.CreateScope();
-        var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await EnsureTestDatabaseAsync(database);
+        await EnsureTestDatabaseAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -82,6 +80,26 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
             if (appointments.Count > 0)
             {
                 database.Appointments.RemoveRange(appointments);
+            }
+            var vaccinations = await database.VaccinationRecords.ToListAsync();
+            if (vaccinations.Count > 0)
+            {
+                database.VaccinationRecords.RemoveRange(vaccinations);
+            }
+            var availabilities = await database.VeterinarianAvailabilities.ToListAsync();
+            if (availabilities.Count > 0)
+            {
+                database.VeterinarianAvailabilities.RemoveRange(availabilities);
+            }
+            var veterinarianSpecializations = await database.VeterinarianSpecializations.ToListAsync();
+            if (veterinarianSpecializations.Count > 0)
+            {
+                database.VeterinarianSpecializations.RemoveRange(veterinarianSpecializations);
+            }
+            var veterinarianServices = await database.VeterinarianServices.ToListAsync();
+            if (veterinarianServices.Count > 0)
+            {
+                database.VeterinarianServices.RemoveRange(veterinarianServices);
             }
             var workingHours = await database.ClinicWorkingHours.ToListAsync();
             if (workingHours.Count > 0)
@@ -103,6 +121,11 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
             {
                 database.Pets.RemoveRange(pets);
             }
+            var specializations = await database.Specializations.ToListAsync();
+            if (specializations.Count > 0)
+            {
+                database.Specializations.RemoveRange(specializations);
+            }
             var clinics = await database.Clinics.ToListAsync();
             if (clinics.Count > 0)
             {
@@ -112,10 +135,7 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
 
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            var users = await userManager.Users
-                .Where(user => user.Email == DemoAdminDefaults.Email
-                    || user.Email != null && user.Email.StartsWith(TestEmailPrefix))
-                .ToListAsync();
+            var users = await userManager.Users.ToListAsync();
 
             foreach (var user in users)
             {

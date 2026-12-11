@@ -1,13 +1,76 @@
+@model VeterinarianPersonalViewModel
 @{
     ViewData["Title"] = "Veteriner Paneli";
 }
 
 <section class="container py-5 mt-5">
-    <div class="card shadow-sm">
-        <div class="card-body p-4 p-md-5">
-            <p class="text-uppercase text-success fw-semibold mb-2">Veteriner</p>
+    <div class="admin-page-heading">
+        <div>
+            <p class="text-uppercase text-success fw-semibold mb-2">@Model.ClinicName</p>
             <h1 class="h2">Veteriner Paneli</h1>
-            <p class="mb-0">Merhaba, @User.FindFirst("first_name")?.Value. Bu alan Veteriner rolüne açıktır.</p>
+            <p class="text-muted mb-0">@Model.ProfessionalTitle</p>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5">Profilim</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Ad soyad</dt><dd class="col-sm-8">@Model.FirstName @Model.LastName</dd>
+                        <dt class="col-sm-4">E-posta</dt><dd class="col-sm-8">@Model.Email</dd>
+                        <dt class="col-sm-4">Telefon</dt><dd class="col-sm-8">@(Model.PhoneNumber ?? "—")</dd>
+                        <dt class="col-sm-4">Açıklama</dt><dd class="col-sm-8">@(Model.Description ?? "—")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5">Uzmanlıklar</h2>
+                    <p>@(Model.Specializations.Count == 0 ? "Henüz uzmanlık alanı tanımlanmadı." : string.Join(", ", Model.Specializations))</p>
+                    <h2 class="h5 mt-4">Hizmetler</h2>
+                    @if (Model.Services.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Henüz hizmet atanmadı.</p>
+                    }
+                    else
+                    {
+                        <ul class="mb-0">
+                            @foreach (var service in Model.Services)
+                            {
+                                <li>@service.Name @(service.IsActive ? "" : "(Pasif)")</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5">Haftalık müsaitlik</h2>
+                    @if (Model.Availabilities.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Henüz müsaitlik saati tanımlanmadı.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+                                <thead><tr><th>Gün</th><th>Saat</th></tr></thead>
+                                <tbody>
+                                    @foreach (var availability in Model.Availabilities)
+                                    {
+                                        <tr><td>@availability.DayName</td><td>@availability.StartTime.ToString("HH:mm")–@availability.EndTime.ToString("HH:mm")</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 </section>

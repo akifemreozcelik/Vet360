@@ -37,6 +37,7 @@ public class AccountController(
         }
 
         await using var transaction = await database.Database.BeginTransactionAsync();
+        await PostgreSqlAdvisoryLocks.AcquireAdminManagementAsync(database);
         var user = new ApplicationUser
         {
             UserName = model.Email.Trim(),

@@ -11,7 +11,7 @@ Vet360, Sakarya Üniversitesi Bilgisayar Mühendisliği Bölümü 2026-2027 Güz
 
 Projenin amacı, veteriner kliniklerinin hizmetlerini, veteriner hekimlerin çalışma saatlerini, evcil hayvanların sağlık geçmişlerini ve randevu süreçlerini merkezi bir web uygulaması üzerinden yönetmektir.
 
-## Planlanan Özellikler
+## Planlanan ve Aşamalı Özellikler
 
 - Klinik ve hizmet yönetimi
 - Veteriner hekim ve uzmanlık alanı yönetimi
@@ -51,7 +51,7 @@ Klinik, hizmet, veteriner ve randevu yönetimi ile raporlama işlemlerini gerçe
 
 ### Veteriner
 
-Kendi müsaitlik saatlerini, randevularını, muayene notlarını ve aşı kayıtlarını yönetir.
+Yalnızca kendi profilini, uzmanlıklarını, hizmetlerini ve haftalık müsaitliklerini görüntüler. Yönetici tarafından pasife alınan veteriner panel erişimini kaybeder.
 
 ### Üye (Hayvan Sahibi)
 
@@ -82,11 +82,15 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 - Aşama 5 kapsamında ASP.NET Core Identity, `Admin`, `Veterinarian` ve `Member` rolleri, üyelik/giriş/çıkış sayfaları ve role-gated paneller eklendi.
 - Kayıt olan kullanıcılar yalnızca `Member` rolü alır. Yönetici rolü yalnızca Development ortamında, açıkça etkinleştirilmiş demo hesap kurulumu ile atanır.
 - Parola politikası, başarısız giriş kilitlemesi, güvenli oturum çerezi ayarları ve POST/antiforgery korumalı çıkış etkinleştirildi.
-- Rol panelleri şu an erişim kontrollü başlangıç ekranlarıdır; klinik ve randevu yönetim iş akışları henüz geliştirilmedi.
+- Klinik ve hizmet yönetimi Aşama 6'da tamamlandı; veteriner yönetimi ve veterinerin kişisel paneli Aşama 7'de uygulandı.
 - Aşama 6 kapsamında Admin dashboard; tek klinik yönetimi; haftalık çalışma saatleri; hizmet listeleme, arama, filtreleme, ekleme, güncelleme, detay, pasife alma ve silme işlemleri kullanıma alındı.
 - Dashboard gerçek `Clinic`, `Service`, `Veterinarian`, `Pet` ve `Appointment` kayıt sayımlarını LINQ ile gösterir.
 - Çalışma günleri `(ClinicId, DayOfWeek)` benzersizliğiyle korunur. Hizmet ücretleri Türkçe virgüllü girişle doğru `decimal`/PostgreSQL `numeric(10,2)` değerine çevrilir.
 - Randevu geçmişi olan bir hizmet silinemez; geçmiş veriler korunur ve kullanıcı pasife alma seçeneğini kullanabilir.
+- Aşama 7 kapsamında Admin veteriner hesabı/profili oluşturabilir, güncelleyebilir, listeleyebilir ve güvenli koşullarda silebilir; uzmanlık alanlarını yönetip veterinerlere uzmanlık ve hizmet atayabilir.
+- Veterinerlerin haftalık müsaitlik aralıkları klinik çalışma saatleri içinde doğrulanır, çakışmaları engellenir ve klinik saatleri mevcut aralıkları geçersiz kılacak şekilde daraltılamaz.
+- Pasif veya etkin profili bulunmayan veterinerlerin eski oturumlarında veteriner rolü her istekte doğrulanır. Veteriner paneli sadece oturum sahibinin salt-okunur profil, uzmanlık, hizmet ve müsaitlik bilgilerini gösterir.
+- Aşama 7 mevcut veritabanı şemasını değiştirmez; yeni migration gerekmedi. Uygulama ve test veritabanları PostgreSQL olarak kalır.
 - Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
 - Uygulama geliştirme süreci devam etmektedir.
 
@@ -109,7 +113,7 @@ Vet360/
 │       ├── Models/
 │       │   ├── Entities/       # Veri modeli entity'leri
 │       │   ├── Enums/
-│       │   └── ViewModels/     # Hesap formları
+│       │   └── ViewModels/     # Hesap ve yönetim formları
 │       ├── Security/           # Identity seed ve hesap güvenliği
 │       ├── Services/           # Sonraki aşamalarda kullanılacak
 │       ├── Views/
@@ -131,14 +135,14 @@ Entity Framework Core, Npgsql ve `dotnet-ef` sürümleri proje dosyaları ve `do
 
 ## PostgreSQL ve User Secrets
 
-Uygulama ve entegrasyon testleri ayrı PostgreSQL rolleri kullanır. `vet360_app` yalnız `vet360_db` uygulama veritabanına; `vet360_test_runner` ise yalnız açıkça izin verilen test veritabanına bağlanmalıdır. Test rolüne superuser, `CREATEDB` veya `CREATEROLE` yetkisi vermeyin ve `vet360_db` bağlantısını PostgreSQL seviyesinde reddedin. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın:
+Uygulama ve entegrasyon testleri farklı veritabanı bağlantı anahtarları kullanır. Yerel PostgreSQL'de `vet360_app` rolü ile `vet360_db` ve `vet360_test_db` veritabanları hazır olmalıdır. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın; her projeye Secret Manager ile ekleyin:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vet360_db;Username=vet360_app;Password=<yerel-parolaniz>" --project src/Vet360.Web
-dotnet user-secrets set "ConnectionStrings:TestConnection" "Host=localhost;Port=5432;Database=vet360_test_db;Username=vet360_test_runner;Password=<test-parolaniz>" --project tests/Vet360.Tests
+dotnet user-secrets set "ConnectionStrings:TestConnection" "Host=localhost;Port=5432;Database=vet360_test_db;Username=vet360_app;Password=<yerel-parolaniz>" --project tests/Vet360.Tests
 ```
 
-`<yerel-parolaniz>` ve `<test-parolaniz>` yer tutucularını ilgili rollerin ayrı yerel parolalarıyla değiştirin. Gerçek parola veya connection string'i Git'e eklemeyin ve paylaşmayın.
+`<yerel-parolaniz>` yer tutucusunu kendi yerel parolanızla değiştirin. Gerçek parola veya connection string'i Git'e eklemeyin ve paylaşmayın.
 
 Development demo yöneticisi ayrıca yalnızca uygulamanın User Secrets deposunda yapılandırılır:
 
@@ -176,4 +180,4 @@ dotnet test
 
 Test projesi `TestConnection` User Secret'ını kullanır ve yalnızca `vet360_test_db` veritabanına bağlanmayı kabul eder. Identity HTTP test sunucusu da uygulama bağlantısını bu test veritabanına yönlendirir; gerçek uygulama veritabanına test kaydı yazmaz. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
 
-Test paketi 31 model doğrulama, 23 PostgreSQL veri modeli entegrasyon, 41 Identity/PostgreSQL HTTP entegrasyonu ve Aşama 6 Admin/klinik/hizmet entegrasyon senaryolarını kapsar. Bağlantı açılmadan önce connection string; açıldıktan sonra gerçek `current_database()` değeri doğrulanır. Varsayılan `vet360_test_db` dışında yalnız süreç kapsamındaki açık izin listeli Aşama 5/6 doğrulama veritabanları kullanılabilir; uygulama DB’sine test verisi yazılmaz.
+Test paketi 161 otomatik test içerir: Aşama 7 veteriner yönetimi, erişim güvenliği, uzmanlık/hizmet ilişkileri, haftalık müsaitlik ve eşzamanlılık için 24 gerçek PostgreSQL/HTTP entegrasyon testi; ayrıca önceki 137 model, PostgreSQL, Identity ve Aşama 6 testleri. Test veritabanı `vet360_test_db` dışına test kaydı yazılmaz.

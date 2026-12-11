@@ -1,0 +1,27 @@
+@model VeterinarianEditViewModel
+@{
+    ViewData["Title"] = "Veteriner Düzenle";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading">
+    <div><p class="text-uppercase text-success fw-semibold mb-2">Klinik Ekibi</p><h1>Veteriner Düzenle</h1></div>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Detaya dön</a>
+</div>
+
+<div class="card admin-card"><div class="card-body">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="FirstName" class="form-label"></label><input asp-for="FirstName" class="form-control" /><span asp-validation-for="FirstName" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="LastName" class="form-label"></label><input asp-for="LastName" class="form-control" /><span asp-validation-for="LastName" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="email" /><span asp-validation-for="Email" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /><span asp-validation-for="PhoneNumber" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="ProfessionalTitle" class="form-label"></label><input asp-for="ProfessionalTitle" class="form-control" /><span asp-validation-for="ProfessionalTitle" class="text-danger"></span></div>
+            <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+            <div class="col-12 form-check ms-2"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label><div class="form-text">Pasif veteriner mevcut oturumunda veteriner paneline erişemez.</div></div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Değişiklikleri kaydet</button></div>
+    </form>
+</div></div>

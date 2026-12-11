@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -52,6 +53,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.RemoveAll<IPasswordValidator<ApplicationUser>>();
 builder.Services.AddScoped<IPasswordValidator<ApplicationUser>, DemoAdminPasswordValidator>();
 builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, Vet360UserClaimsPrincipalFactory>();
+builder.Services.AddScoped<IClaimsTransformation, ActiveVeterinarianClaimsTransformation>();
 
 var app = builder.Build();
 

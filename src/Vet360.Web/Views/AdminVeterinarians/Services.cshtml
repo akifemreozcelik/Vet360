@@ -1,0 +1,38 @@
+@model VeterinarianServicesViewModel
+@{
+    ViewData["Title"] = "Veteriner Hizmetleri";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-success fw-semibold mb-2">@Model.VeterinarianName</p><h1>Hizmetler</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <form asp-action="Services" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        @if (Model.Options.Count == 0)
+        {
+            <p class="text-muted">Önce bu kliniğe hizmet ekleyin.</p>
+        }
+        else
+        {
+            <div class="row g-2">
+                @foreach (var option in Model.Options)
+                {
+                    <div class="col-md-6">
+                        <label class="form-check">
+                            @if (!option.IsActive && !option.IsAssigned)
+                            {
+                                <input class="form-check-input" type="checkbox" disabled />
+                            }
+                            else
+                            {
+                                <input class="form-check-input" type="checkbox" name="ServiceIds" value="@option.Id" checked="@option.IsAssigned" />
+                            }
+                            <span class="form-check-label">@option.Name @(!option.IsActive ? "(Pasif; yeni eşleştirmeye eklenemez)" : "")</span>
+                        </label>
+                    </div>
+                }
+            </div>
+        }
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Hizmetleri kaydet</button><a asp-action="Index" class="btn btn-outline-secondary ms-2">İptal</a></div>
+    </form>
+</div></div>

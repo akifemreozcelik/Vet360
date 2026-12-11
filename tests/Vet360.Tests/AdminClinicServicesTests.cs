@@ -212,7 +212,7 @@ public class AdminClinicServicesTests(IdentityWebApplicationFactory factory)
 
         using var list = await client.GetAsync("/Services?search=Aşı&active=true");
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
-        Assert.Contains("Aşı", await list.Content.ReadAsStringAsync());
+        Assert.Contains("Aşı", WebUtility.HtmlDecode(await list.Content.ReadAsStringAsync()));
 
         using var details = await client.GetAsync($"/Services/Details/{service.Id}");
         Assert.Equal(HttpStatusCode.OK, details.StatusCode);
@@ -278,7 +278,7 @@ public class AdminClinicServicesTests(IdentityWebApplicationFactory factory)
         using var response = await client.GetAsync("/Services?search=Aşı&active=true");
         var body = await response.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Aşı", body);
+        Assert.Contains("Aşı", WebUtility.HtmlDecode(body));
         Assert.DoesNotContain("Cerrahi", body);
     }
 
@@ -998,8 +998,15 @@ public class AdminClinicServicesTests(IdentityWebApplicationFactory factory)
         if (notes.Count > 0) database.ExaminationNotes.RemoveRange(notes);
         var appointments = await database.Appointments.ToListAsync();
         if (appointments.Count > 0) database.Appointments.RemoveRange(appointments);
+        var vaccinations = await database.VaccinationRecords.ToListAsync();
+        if (vaccinations.Count > 0) database.VaccinationRecords.RemoveRange(vaccinations);
         var hours = await database.ClinicWorkingHours.ToListAsync();
         if (hours.Count > 0) database.ClinicWorkingHours.RemoveRange(hours);
+        var availabilities = await database.VeterinarianAvailabilities.ToListAsync();
+        if (availabilities.Count > 0) database.VeterinarianAvailabilities.RemoveRange(availabilities);
+        var veterinarianSpecializations = await database.VeterinarianSpecializations.ToListAsync();
+        if (veterinarianSpecializations.Count > 0)
+            database.VeterinarianSpecializations.RemoveRange(veterinarianSpecializations);
         var veterinarianServices = await database.VeterinarianServices.ToListAsync();
         if (veterinarianServices.Count > 0) database.VeterinarianServices.RemoveRange(veterinarianServices);
         var veterinarians = await database.Veterinarians.ToListAsync();
@@ -1008,6 +1015,8 @@ public class AdminClinicServicesTests(IdentityWebApplicationFactory factory)
         if (services.Count > 0) database.Services.RemoveRange(services);
         var pets = await database.Pets.ToListAsync();
         if (pets.Count > 0) database.Pets.RemoveRange(pets);
+        var specializations = await database.Specializations.ToListAsync();
+        if (specializations.Count > 0) database.Specializations.RemoveRange(specializations);
         var clinics = await database.Clinics.ToListAsync();
         if (clinics.Count > 0) database.Clinics.RemoveRange(clinics);
         await database.SaveChangesAsync();
