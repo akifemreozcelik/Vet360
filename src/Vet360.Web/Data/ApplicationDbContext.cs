@@ -207,6 +207,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(pet => pet.Breed).IsRequired();
             entity.Property(pet => pet.BirthDate).IsRequired().HasColumnType("date");
             entity.Property(pet => pet.Weight).IsRequired().HasPrecision(7, 2);
+            entity.Property(pet => pet.PhotoFileName).HasMaxLength(100);
 
             entity.HasOne(pet => pet.Owner)
                 .WithMany(user => user.Pets)
@@ -223,7 +224,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             {
                 table.HasCheckConstraint(
                     "CK_VaccinationRecords_NextDoseDate",
-                    "\"NextDoseDate\" IS NULL OR \"NextDoseDate\" >= \"VaccinationDate\"");
+                    "\"NextDoseDate\" IS NULL OR \"NextDoseDate\" > \"VaccinationDate\"");
             });
 
             entity.Property(record => record.VaccinationDate).HasColumnType("date");

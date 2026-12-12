@@ -1,0 +1,60 @@
+@model PetFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Species" class="form-label"></label>
+        <input asp-for="Species" class="form-control" />
+        <span asp-validation-for="Species" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Breed" class="form-label"></label>
+        <input asp-for="Breed" class="form-control" />
+        <span asp-validation-for="Breed" class="text-danger"></span>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="BirthDate" class="form-label"></label>
+        <input asp-for="BirthDate" type="date" class="form-control" />
+        <span asp-validation-for="BirthDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Weight" class="form-label"></label>
+        <input asp-for="Weight" type="text" inputmode="decimal" asp-format="{0:0.##}" class="form-control" placeholder="4,5" />
+        <span asp-validation-for="Weight" class="text-danger"></span>
+        <div class="form-text">Ondalık ayırıcı olarak virgül veya nokta kullanabilirsiniz.</div>
+    </div>
+</div>
+<div class="mb-4">
+    <label asp-for="Photo" class="form-label"></label>
+    <input asp-for="Photo" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+    <span asp-validation-for="Photo" class="text-danger"></span>
+    <div class="form-text">JPEG, PNG veya WebP; en fazla 5 MB.</div>
+</div>
+
+<script>
+    if (window.jQuery && jQuery.validator) {
+        jQuery.validator.methods.number = function (value, element) {
+            return this.optional(element)
+                || (/^[+-]?\d+(?:[.,]\d+)?$/.test(value) && !(value.includes(",") && value.includes(".")));
+        };
+        jQuery.validator.methods.range = function (value, element, parameter) {
+            if (this.optional(element)) return true;
+            const number = Number(value.replace(",", "."));
+            return Number.isFinite(number) && number >= parameter[0] && number <= parameter[1];
+        };
+        jQuery.validator.addMethod("decimalprecision", function (value, element, places) {
+            if (this.optional(element)) return true;
+            const number = Number(value.replace(",", "."));
+            const scale = Math.pow(10, Number(places));
+            return Number.isFinite(number) && Math.abs(number - Math.round(number * scale) / scale) < 0.0000001;
+        });
+        jQuery.validator.unobtrusive.adapters.addSingleVal("decimalprecision", "places");
+    }
+</script>

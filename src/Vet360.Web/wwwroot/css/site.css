@@ -333,6 +333,28 @@ body {
   }
 }
 
+.pet-card-photo {
+  height: 220px;
+  object-fit: cover;
+}
+
+.pet-detail-photo {
+  width: min(100%, 300px);
+  min-height: 220px;
+  max-height: 300px;
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+.pet-photo-placeholder {
+  display: grid;
+  min-height: 220px;
+  place-items: center;
+  color: var(--vet-teal-dark);
+  background: var(--vet-mist);
+  font-size: 4rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

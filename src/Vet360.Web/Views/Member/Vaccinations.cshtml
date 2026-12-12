@@ -1,0 +1,49 @@
+@model MemberVaccinationsViewModel
+@{
+    ViewData["Title"] = "Aşı Takvimi";
+}
+
+<section class="container py-5 mt-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+        <div>
+            <p class="text-uppercase text-success fw-semibold mb-2">Sağlık takibi</p>
+            <h1 class="h2 mb-0">Aşı geçmişi ve takvimi</h1>
+        </div>
+        <a asp-controller="Member" asp-action="Index" class="btn btn-outline-secondary">Panele dön</a>
+    </div>
+
+    @if (Model.Records.Count == 0)
+    {
+        <div class="alert alert-info" role="status">Evcil hayvanlarınıza ait aşı kaydı bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead><tr><th>Hayvan</th><th>Aşı</th><th>Uygulama tarihi</th><th>Sonraki doz</th><th>Durum</th><th>Not</th></tr></thead>
+                <tbody>
+                @foreach (var record in Model.Records)
+                {
+                    var badge = record.Status switch
+                    {
+                        "Gecikmiş" => "text-bg-danger",
+                        "Bugün" => "text-bg-warning",
+                        "Yaklaşan" => "text-bg-info",
+                        "Sonraki doz planlanmamış" => "text-bg-secondary",
+                        "Önceki doz" => "text-bg-light",
+                        _ => "text-bg-primary"
+                    };
+                    <tr>
+                        <td><a asp-controller="Pets" asp-action="Details" asp-route-id="@record.PetId">@record.PetName</a></td>
+                        <td>@record.VaccineName</td>
+                        <td>@record.VaccinationDate.ToString("dd.MM.yyyy")</td>
+                        <td>@(record.NextDoseDate?.ToString("dd.MM.yyyy") ?? "—")</td>
+                        <td><span class="badge @badge">@record.Status</span></td>
+                        <td>@(string.IsNullOrWhiteSpace(record.Notes) ? "—" : record.Notes)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

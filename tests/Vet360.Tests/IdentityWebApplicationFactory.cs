@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Vet360.Web.Authorization;
 using Vet360.Web.Models.Entities;
 using Vet360.Web.Security;
@@ -20,6 +21,11 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
 {
     public const string TestEmailPrefix = "stage5-test-";
     private readonly string testConnectionString;
+    private readonly string testPetPhotoPath = Path.Combine(
+        Path.GetTempPath(),
+        $"vet360-test-photos-{Guid.NewGuid():N}");
+
+    public string TestPetPhotoPath => testPetPhotoPath;
 
     public IdentityWebApplicationFactory()
     {
@@ -38,7 +44,8 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = testConnectionString
+                ["ConnectionStrings:DefaultConnection"] = testConnectionString,
+                ["Vet360:PetPhotoStoragePath"] = testPetPhotoPath
             });
         });
         builder.ConfigureServices(services =>
@@ -60,8 +67,10 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
         });
         using var response = await client.GetAsync("/Account/Login");
         response.EnsureSuccessStatusCode();
+
         using var scope = Services.CreateScope();
-        await EnsureTestDatabaseAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
+        var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await EnsureTestDatabaseAsync(database);
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -71,6 +80,7 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
             using var scope = Services.CreateScope();
             var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             await EnsureTestDatabaseAsync(database);
+
             var appointmentNotes = await database.ExaminationNotes.ToListAsync();
             if (appointmentNotes.Count > 0)
             {
@@ -156,6 +166,10 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
         finally
         {
             await base.DisposeAsync();
+            if (Directory.Exists(testPetPhotoPath))
+            {
+                Directory.Delete(testPetPhotoPath, recursive: true);
+            }
         }
     }
 

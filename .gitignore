@@ -28,6 +28,9 @@ mono_crash.*
 [Rr]elease/
 [Rr]eleases/
 
+# Uploaded pet photos are stored outside the web root.
+/src/Vet360.Web/App_Data/PetPhotos/
+
 [Dd]ebug/x64/
 [Dd]ebugPublic/x64/
 [Rr]elease/x64/

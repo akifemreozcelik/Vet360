@@ -1,0 +1,23 @@
+@model AdminPetCreateViewModel
+@{
+    ViewData["Title"] = "Evcil Hayvan Ekle";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-success fw-semibold mb-2">Evcil Hayvanlar</p><h1>Yeni evcil hayvan</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <form asp-action="Create" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label asp-for="OwnerId" class="form-label"></label>
+            <select asp-for="OwnerId" asp-items="Model.Members" class="form-select"><option value="">Üye seçin</option></select>
+            <span asp-validation-for="OwnerId" class="text-danger"></span>
+        </div>
+        <partial name="~/Views/Pets/_PetForm.cshtml" model="Model" />
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-outline-secondary ms-2">İptal</a>
+    </form>
+</div></div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

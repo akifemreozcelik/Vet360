@@ -1,0 +1,21 @@
+@model PetFormViewModel
+@{
+    ViewData["Title"] = "Evcil Hayvan Ekle";
+}
+
+<section class="container py-5 mt-5">
+    <div class="row justify-content-center"><div class="col-lg-8">
+        <div class="mb-4"><p class="text-uppercase text-success fw-semibold mb-2">Evcil hayvanlarım</p><h1 class="h2">Evcil hayvan ekle</h1></div>
+        <div class="card"><div class="card-body p-4">
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <partial name="_PetForm" model="Model" />
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <a asp-action="Index" class="btn btn-outline-secondary ms-2">İptal</a>
+            </form>
+        </div></div>
+    </div></div>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using Vet360.Web.Authorization;
 using Vet360.Web.Data;
 using Vet360.Web.Models.Entities;
@@ -35,6 +36,36 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task TestDatabaseGuard_RejectsApplicationDatabaseBeforeOpeningConnection()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddUserSecrets<IdentityHttpIntegrationTests>()
+            .Build();
+        var testConnectionString = configuration.GetConnectionString("TestConnection")
+            ?? throw new InvalidOperationException("The test database connection secret is missing.");
+        var wrongDatabaseConnection = new NpgsqlConnectionStringBuilder(testConnectionString)
+        {
+            Database = "vet360_db"
+        };
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(wrongDatabaseConnection.ConnectionString)
+            .AddInterceptors(new TestDatabaseConnectionInterceptor())
+            .Options;
+
+        await using var database = new ApplicationDbContext(options);
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => database.Database.OpenConnectionAsync());
+
+        Assert.Contains("Refusing test connection to unexpected database", exception.Message);
+        Assert.Equal(System.Data.ConnectionState.Closed, database.Database.GetDbConnection().State);
+
+        await using var directConnection = new NpgsqlConnection(wrongDatabaseConnection.ConnectionString);
+        var accessDenied = await Assert.ThrowsAsync<PostgresException>(() => directConnection.OpenAsync());
+        Assert.Equal("42501", accessDenied.SqlState);
+        Assert.Equal(System.Data.ConnectionState.Closed, directConnection.State);
+    }
+
+    [Fact]
     public async Task Home_ReportsTheCurrentDevelopmentStage()
     {
         using var client = NewClient();
@@ -42,8 +73,8 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
         var body = await GetRenderedTextAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Aşama 5", body);
-        Assert.Contains("Kimlik Doğrulama ve Yetkilendirme", body);
+        Assert.Contains("Aşama 8", body);
+        Assert.Contains("Üye Paneli ve Evcil Hayvan Yönetimi", body);
     }
 
     [Fact]
@@ -431,6 +462,39 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task ExistingMember_RetainsRoleClaimsAndPanelAccessAfterSeeding()
+    {
+        var email = NewEmail();
+        var member = await CreateTestUserAsync(email, RoleNames.Member);
+
+        await IdentitySeeder.InitializeAsync(
+            factory.Services,
+            factory.Services.GetRequiredService<IHostEnvironment>(),
+            factory.Services.GetRequiredService<IConfiguration>());
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var existingMember = await users.FindByIdAsync(member.Id);
+
+            Assert.NotNull(existingMember);
+            Assert.Equal(new[] { RoleNames.Member }, await users.GetRolesAsync(existingMember));
+        }
+
+        using var client = NewClient();
+        using var login = await LoginAsync(client, email, MemberPassword);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.StartsWith("/Member", GetLocation(login));
+
+        using var panel = await client.GetAsync("/Member");
+        var body = await GetRenderedTextAsync(panel);
+
+        Assert.Equal(HttpStatusCode.OK, panel.StatusCode);
+        Assert.Contains("Üye Paneli", body);
+        Assert.Contains("Aşı Takvimi", body);
+    }
+
+    [Fact]
     public async Task Logout_EndsTheAuthenticatedSession()
     {
         using var client = NewClient();
@@ -587,6 +651,42 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
             var admin = await users.FindByEmailAsync(DemoAdminDefaults.Email);
             Assert.NotNull(admin);
             Assert.True(await users.IsLockedOutAsync(admin));
+        }
+        finally
+        {
+            await IdentitySeeder.InitializeAsync(
+                factory.Services,
+                factory.Services.GetRequiredService<IHostEnvironment>(),
+                factory.Services.GetRequiredService<IConfiguration>());
+        }
+    }
+
+    [Fact]
+    public async Task DisablingExistingDemoAdmin_InvalidatesItsActiveSession()
+    {
+        using var client = NewClient();
+        using var login = await LoginAsync(client, DemoAdminDefaults.Email, factory.DemoAdminPassword);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        using var before = await client.GetAsync("/Admin");
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+
+        var disabledConfiguration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DemoAdmin:Enabled"] = "false"
+            })
+            .Build();
+
+        try
+        {
+            await IdentitySeeder.InitializeAsync(
+                factory.Services,
+                new FixedHostEnvironment(Environments.Production),
+                disabledConfiguration);
+
+            using var after = await client.GetAsync("/Admin");
+            Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
+            Assert.StartsWith("/Account/Login", GetLocation(after));
         }
         finally
         {

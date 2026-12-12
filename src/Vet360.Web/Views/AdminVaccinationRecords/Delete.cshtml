@@ -1,0 +1,16 @@
+@model VaccinationRecord
+@{
+    ViewData["Title"] = "Aşı Kaydını Sil";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-danger fw-semibold mb-2">Silme onayı</p><h1>@Model.VaccineName</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <p><strong>@Model.Pet.Name</strong> için @Model.VaccinationDate.ToString("dd.MM.yyyy") tarihli aşı kaydı silinecek.</p>
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-danger">Aşı kaydını sil</button>
+    </form>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary ms-2">Geri dön</a>
+</div></div>

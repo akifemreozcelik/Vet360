@@ -1,0 +1,33 @@
+@model PetListItemViewModel
+@{
+    ViewData["Title"] = "Evcil Hayvanı Sil";
+}
+
+<section class="container py-5 mt-5">
+    <div class="row justify-content-center"><div class="col-lg-7">
+        <div class="card border-danger">
+            <div class="card-body p-4">
+                <p class="text-uppercase text-danger fw-semibold mb-2">Silme onayı</p>
+                <h1 class="h3">@Model.Name kaydını silmek istiyor musunuz?</h1>
+                <p>@Model.Species · @Model.Breed · @Model.Age</p>
+                @if (ViewBag.HasHistory == true)
+                {
+                    <div class="alert alert-warning">Bu hayvanın aşı veya randevu geçmişi var. Sağlık geçmişi korunacağı için kayıt silinemez.</div>
+                }
+                else
+                {
+                    <p class="text-muted">Bu işlem yalnızca hayvan kaydını ve kullanılmayan fotoğrafını kaldırır.</p>
+                }
+                @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+                @if (ViewBag.HasHistory != true)
+                {
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger">Hayvanı sil</button>
+                    </form>
+                }
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary ms-2">Geri dön</a>
+            </div>
+        </div>
+    </div></div>
+</section>

@@ -1,6 +1,6 @@
 # Vet360 Veri Modeli
 
-Bu belge Aşama 3 entity sınıflarını ve Aşama 4'te uygulanan EF Core/PostgreSQL eşlemesini açıklar. `ApplicationDbContext` `IdentityDbContext<ApplicationUser>` sınıfından türemiştir; `OnModelCreating` içinde Identity yapılandırması korunarak iş alanı ilişkileri ve constraint'leri açıkça tanımlanmıştır. İlk migration `20261207100846_InitialCreate`, hem `vet360_db` hem `vet360_test_db` üzerinde uygulanmış ve gerçek veritabanı şeması sorgulanmıştır.
+Bu belge entity sınıflarını ve uygulanan EF Core/PostgreSQL eşlemesini açıklar. `ApplicationDbContext` `IdentityDbContext<ApplicationUser>` sınıfından türemiştir; `OnModelCreating` içinde Identity yapılandırması korunarak iş alanı ilişkileri ve constraint'leri açıkça tanımlanmıştır. Migration'lar `vet360_db` ve `vet360_test_db` üzerinde uygulanmış ve gerçek veritabanı şeması sorgulanmıştır.
 
 ## Genel yaklaşım
 
@@ -68,7 +68,7 @@ Kapalı olmayan bir aralıkta `EndTime`, `StartTime` değerinden sonra olmalıd�
 | `Name` | `string` | Zorunlu, en fazla 100 karakter |
 | `Description` | `string?` | İsteğe bağlı, en fazla 1000 karakter |
 | `DurationMinutes` | `int` | En az 1 |
-| `Price` | `decimal` | 0–99.999.999,99; planlanan `numeric(10,2)` |
+| `Price` | `decimal` | 0–99.999.999,99; PostgreSQL `numeric(10,2)` |
 | `IsActive` | `bool` | Varsayılan `true` |
 | `Clinic` | `Clinic` | Zorunlu navigation |
 | `VeterinarianServices` | `ICollection<VeterinarianService>` | Veteriner eşleştirmeleri |
@@ -126,22 +126,21 @@ Her satır bir haftalık müsaitlik aralığıdır. Aynı veterinerin aynı gün
 | `Species` | `string` | Zorunlu, en fazla 50 karakter |
 | `Breed` | `string` | Zorunlu, en fazla 100 karakter |
 | `BirthDate` | `DateOnly?` | `[Required]`; gelecekte olamaz |
-| `Weight` | `decimal?` | `[Required]`; 0'dan büyük ve en fazla 99.999,99 kg; planlanan `numeric(7,2)` |
+| `Weight` | `decimal?` | `[Required]`; 0'dan büyük ve en fazla 99.999,99 kg; PostgreSQL `numeric(7,2)`, `NOT NULL` ve pozitif check constraint |
+| `PhotoFileName` | `string?` | İsteğe bağlı, en fazla 100 karakter; yalnız güvenli saklama adı, dosya web root dışında tutulur |
 | `Owner` | `ApplicationUser` | Zorunlu navigation |
 | `VaccinationRecords` | `ICollection<VaccinationRecord>` | Aşı kayıtları |
 | `Appointments` | `ICollection<Appointment>` | Randevular |
-
-Fotoğraf alanı bu aşamaya dahil edilmemiştir.
 
 ### VaccinationRecord
 
 `Id` (`int`, PK), `PetId` (`int`, FK → `Pet.Id`), `VeterinarianId` (`int`, FK → `Veterinarian.Id`), `VaccineName` (zorunlu `string`, en fazla 100 karakter), `VaccinationDate` (zorunlu `DateOnly`), `NextDoseDate` (`DateOnly?`), `Notes` (`string?`, en fazla 2000 karakter), `Pet` ve `Veterinarian` navigation property'leri.
 
-Varsayılan tarih değeri geçerli aşı tarihi kabul edilmez. Sonraki doz tarihi varsa mevcut aşı tarihinden önce olamaz.
+Varsayılan tarih değeri geçerli aşı tarihi kabul edilmez. Sonraki doz tarihi varsa mevcut aşı tarihinden **sonra** olmalıdır; uygulama doğrulamasına ek olarak `CK_VaccinationRecords_NextDoseDate` check constraint'i bunu veritabanında da uygular.
 
 ### Appointment
 
-`Id` (`int`, PK), `PetId` (`int`, FK → `Pet.Id`), `VeterinarianId` (`int`, FK → `Veterinarian.Id`), `ServiceId` (`int`, FK → `Service.Id`), `StartDateTime` ve `EndDateTime` (`DateTimeOffset`, UTC), `DurationMinutes` (`int`, en az 1), `Price` (`decimal`, 0–99.999.999,99; planlanan `numeric(10,2)`), `Status` (`AppointmentStatus`, varsayılan `Pending`), `CreatedAt` (`DateTimeOffset`, varsayılan `DateTimeOffset.UtcNow`), `Pet`, `Veterinarian` ve `Service` navigation property'leri, isteğe bağlı `ExaminationNote`.
+`Id` (`int`, PK), `PetId` (`int`, FK → `Pet.Id`), `VeterinarianId` (`int`, FK → `Veterinarian.Id`), `ServiceId` (`int`, FK → `Service.Id`), `StartDateTime` ve `EndDateTime` (`DateTimeOffset`, UTC), `DurationMinutes` (`int`, en az 1), `Price` (`decimal`, 0–99.999.999,99; PostgreSQL `numeric(10,2)`), `Status` (`AppointmentStatus`, varsayılan `Pending`), `CreatedAt` (`DateTimeOffset`, varsayılan `DateTimeOffset.UtcNow`), `Pet`, `Veterinarian` ve `Service` navigation property'leri, isteğe bağlı `ExaminationNote`.
 
 Başlangıç ve bitiş zamanları UTC olmalı, bitiş başlangıçtan sonra gelmeli ve iki zaman arasındaki dakika farkı `DurationMinutes` ile eşleşmelidir. `DurationMinutes` ve `Price`, randevu anındaki hizmet değerlerinin snapshot alanlarıdır. Çakışma kontrolü veya randevu oluşturma/durum geçişi servisi bu aşamada yoktur.
 
@@ -180,6 +179,17 @@ Aşama 7 mevcut PostgreSQL şemasını kullanır ve yeni migration gerektirmez.
 - Uzmanlık adı, uygulama katmanında boşlukları normalize edip büyük/küçük harfe duyarsız denetlenir. Bu ad için şema seviyesinde unique index yoktur. Veteriner-uzmanlık ve veteriner-hizmet tekrarları bileşik primary key ile engellenir.
 - Veteriner müsaitlik kayıtları kliniğin açık olduğu gün ve saatler içinde kalmalı; aynı veterinerin aynı gündeki aralıkları çakışmamalıdır. Bitişik aralıklar (ör. 09:00–12:00 ve 12:00–13:00) geçerlidir. Çalışma saati ve müsaitlik değişiklikleri ortak PostgreSQL transaction advisory lock kullanır; mevcut müsaitliği geçersiz kılacak çalışma saati daraltması reddedilir.
 - Veteriner, uzmanlık, hizmet, müsaitlik, çalışma saati ve hesap oluşturma işlemleri ilgili akışlarda aynı advisory lock ile eşgüdümlenir. Kilit uygulama akışlarının eşzamanlı yazımlarını sıralar; veritabanı constraint'lerinin yerine geçmez.
+
+## Aşama 8 uygulama ve şema değişiklikleri
+
+`20261208144821_AddPetPhotoFileNameAndStrictNextDose` migration'ı hem uygulama hem test veritabanına uygulanmıştır. Yalnız `Pets.PhotoFileName` nullable kolonu eklenmiş ve sonraki doz check constraint'i sıkılaştırılmıştır; Identity veya mevcut kullanıcı kolonları değiştirilmemiştir.
+
+- Üye hayvan sorguları ve değişiklikleri oturumdaki Identity kullanıcı kimliğine göre sınırlandırılır. Sahip kimliği formdan kabul edilmez; yönetici hayvan oluştururken yalnız `Member` rolündeki hesabı seçebilir.
+- Fotoğraf içeriği SkiaSharp ile JPEG, PNG veya WebP biçimi olarak doğrulanır; en fazla 5 MiB ve 16 megapiksel kabul edilir. Dosya adı uygulama tarafından rastgele üretilir, dosya `App_Data/PetPhotos` altında (web root dışında) saklanır ve veritabanında yalnız dosya adı yer alır.
+- Fotoğraf uç noktası yalnız oturum açmış yönetici veya ilgili hayvanın sahibi için erişilebilirdir; dosya türü içerikten belirlenir ve yanıtta `nosniff`, `private` ve `no-store` başlıkları kullanılır.
+- Üye paneli yalnız üyenin evcil hayvanlarını, aşı kayıtlarını ve doz durumlarını gösterir. En güncel kayıt aynı hayvan ve aşı adı için hesaplanır; önceki dozlar gecikmiş olarak gösterilmez. Yaklaşan doz penceresi `Europe/Istanbul` yerel tarihine göre 30 gündür.
+- Yönetici, üye hesabına hayvan bağlayabilir ve aşı kayıtlarını oluşturup düzenleyebilir. Hayvanın aşı veya randevu geçmişi varsa hayvan silme engellenir; veritabanındaki `RESTRICT` ilişkiler son koruma katmanıdır.
+- Pet fotoğraf alanı nullable olduğu için mevcut hayvan kayıtları korunur. Migration öncesi iki veritabanında da sonraki doz check constraint'iyle çelişen kayıt bulunmadığı doğrulanmıştır.
 
 ## ER diyagramı
 
@@ -250,6 +260,7 @@ erDiagram
         string Breed
         DateOnly BirthDate
         decimal Weight
+        string PhotoFileName "nullable"
     }
     VaccinationRecord {
         int Id PK
@@ -303,11 +314,11 @@ erDiagram
 - Zorunlu metinler boş olamaz ve tanımlı `StringLength` sınırlarını aşamaz.
 - Sayısal foreign key değerleri pozitif olmalıdır; `0` geçerli ilişki kimliği kabul edilmez.
 - Klinik e-posta ve telefon değerleri verilmişse sırasıyla `EmailAddress` ve `Phone` ile doğrulanır.
-- Hizmet/randevu ücreti negatif olamaz; planlanan `numeric(10,2)` sınırına uyması için en fazla 99.999.999,99'dur.
-- Evcil hayvan kilosu zorunludur, sıfır veya negatif olamaz; planlanan `numeric(7,2)` sınırına uyması için en fazla 99.999,99 kg'dır.
+- Hizmet/randevu ücreti negatif olamaz; `numeric(10,2)` sınırına uyması için en fazla 99.999.999,99'dur.
+- Evcil hayvan kilosu zorunludur, sıfır veya negatif olamaz; `numeric(7,2)` sınırına uyması için en fazla 99.999,99 kg'dır.
 - Hizmet ve randevu süresi en az 1 dakikadır.
 - Doğum tarihi UTC gününe göre gelecekte olamaz.
-- Sonraki aşı tarihi, mevcut aşı tarihinden önce olamaz.
+- Sonraki aşı tarihi varsa mevcut aşı tarihinden sonra olmalıdır.
 - Açık klinik çalışma ve veteriner müsaitlik aralıklarında bitiş saati başlangıçtan sonra olmalıdır. Kapalı klinik günü bu saat kontrolünden muaftır.
 - Randevuda bitiş, başlangıçtan sonra olmalı; başlangıç-bitiş farkı süreyle eşleşmeli ve her iki tarih saatinin offset'i UTC olmalıdır. Randevu ve muayene notu oluşturulma zamanları varsayılan tarih değeri olamaz.
 - İlişkisel bütünlük, benzersizlik, yetkilendirme, randevu çakışması ve durum geçişleri entity doğrulaması değildir; sonraki aşamalara bırakılmıştır.
@@ -340,10 +351,10 @@ erDiagram
 
 ### Migration ve doğrulama durumu
 
-- Migration: [`20261207100846_InitialCreate`](../src/Vet360.Web/Data/Migrations/20261207100846_InitialCreate.cs); model snapshot [`ApplicationDbContextModelSnapshot.cs`](../src/Vet360.Web/Data/Migrations/ApplicationDbContextModelSnapshot.cs).
-- Migration `vet360_db` ve `vet360_test_db` üzerinde uygulanmıştır. Test veritabanı yalnızca User Secrets'taki `TestConnection` ile kullanılır; HTTP ve PostgreSQL entegrasyon testleri yalnızca bu test veritabanında çalışır, test fixture'ı kendi test kayıtlarını temizler.
-- Üretilen SQL scripti incelenmiş; Identity ve iş tabloları, anahtarlar, unique index'ler, check constraint'ler, kolon nullability ve veri tipleri canlı katalog sorgularıyla karşılaştırılmıştır.
+- Migration'lar: [`20261207100846_InitialCreate`](../src/Vet360.Web/Data/Migrations/20261207100846_InitialCreate.cs), [`20261207175546_AddClinicWorkingHourUniqueDay`](../src/Vet360.Web/Data/Migrations/20261207175546_AddClinicWorkingHourUniqueDay.cs) ve [`20261208144821_AddPetPhotoFileNameAndStrictNextDose`](../src/Vet360.Web/Data/Migrations/20261208144821_AddPetPhotoFileNameAndStrictNextDose.cs); son model snapshot [`ApplicationDbContextModelSnapshot.cs`](../src/Vet360.Web/Data/Migrations/ApplicationDbContextModelSnapshot.cs).
+- Üç migration hem `vet360_db` hem `vet360_test_db` üzerinde uygulanmıştır. Test veritabanı yalnızca User Secrets'taki `TestConnection` ile kullanılır; HTTP ve PostgreSQL entegrasyon testleri yalnızca bu test veritabanında çalışır.
+- Aşama 8 migration SQL'i incelenmiş; `Pets.PhotoFileName` dışında beklenmeyen kolon/anahtar değişikliği olmadığı ve sonraki doz check constraint'inin `>` karşılaştırması kullandığı doğrulanmıştır. Her iki veritabanında migration öncesi bu koşulla çelişen aşı kaydı bulunmamıştır.
 - Gerçek PostgreSQL entegrasyon testleri ve entity doğrulama testleri `dotnet test` ile çalıştırılır.
 - Migration sonrası model değişikliği denetimi `dotnet tool run dotnet-ef migrations has-pending-model-changes --project src/Vet360.Web --startup-project src/Vet360.Web` komutuyla yapılabilir.
 
-Identity giriş/kayıt ve rol bazlı yetkilendirme Aşama 5'te; klinik/hizmet yönetimi Aşama 6'da; veteriner ve uzmanlık yönetimi, hizmet/uzmanlık eşleştirmeleri, haftalık müsaitlik ve salt-okunur kişisel veteriner paneli Aşama 7'de uygulanmıştır. Randevu oluşturma/çakışma iş akışları ve evcil hayvan sağlık yönetimi sonraki aşamalara bırakılmıştır.
+Identity giriş/kayıt ve rol bazlı yetkilendirme Aşama 5'te; klinik/hizmet yönetimi Aşama 6'da; veteriner ve uzmanlık yönetimi, hizmet/uzmanlık eşleştirmeleri, haftalık müsaitlik ve salt-okunur kişisel veteriner paneli Aşama 7'de uygulanmıştır. Üye hayvan ve fotoğraf yönetimi, aşı kayıtlarının yönetimi ve üyeye özel sağlık takibi Aşama 8'de uygulanmıştır. Randevu oluşturma/çakışma iş akışı ve muayene kaydı arayüzü sonraki aşamalara bırakılmıştır.

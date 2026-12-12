@@ -1,0 +1,44 @@
+@model VaccinationFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="mb-3">
+    <label asp-for="PetId" class="form-label"></label>
+    @if (Model.Id > 0)
+    {
+        <input asp-for="PetId" type="hidden" />
+        <input class="form-control" value="@Model.Pets.FirstOrDefault(item => item.Value == Model.PetId.ToString())?.Text" disabled />
+        <span asp-validation-for="PetId" class="text-danger"></span>
+    }
+    else
+    {
+        <select asp-for="PetId" asp-items="Model.Pets" class="form-select"><option value="">Hayvan seçin</option></select>
+        <span asp-validation-for="PetId" class="text-danger"></span>
+    }
+</div>
+<div class="mb-3">
+    <label asp-for="VeterinarianId" class="form-label"></label>
+    <select asp-for="VeterinarianId" asp-items="Model.Veterinarians" class="form-select"><option value="">Veteriner seçin</option></select>
+    <span asp-validation-for="VeterinarianId" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="VaccineName" class="form-label"></label>
+    <input asp-for="VaccineName" class="form-control" />
+    <span asp-validation-for="VaccineName" class="text-danger"></span>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="VaccinationDate" class="form-label"></label>
+        <input asp-for="VaccinationDate" type="date" class="form-control" />
+        <span asp-validation-for="VaccinationDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="NextDoseDate" class="form-label"></label>
+        <input asp-for="NextDoseDate" type="date" class="form-control" />
+        <span asp-validation-for="NextDoseDate" class="text-danger"></span>
+    </div>
+</div>
+<div class="mb-4">
+    <label asp-for="Notes" class="form-label"></label>
+    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Notes" class="text-danger"></span>
+</div>

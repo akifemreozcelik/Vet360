@@ -415,6 +415,10 @@ namespace Vet360.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PhotoFileName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Species")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -536,7 +540,7 @@ namespace Vet360.Web.Data.Migrations
 
                     b.ToTable("VaccinationRecords", null, t =>
                         {
-                            t.HasCheckConstraint("CK_VaccinationRecords_NextDoseDate", "\"NextDoseDate\" IS NULL OR \"NextDoseDate\" >= \"VaccinationDate\"");
+                            t.HasCheckConstraint("CK_VaccinationRecords_NextDoseDate", "\"NextDoseDate\" IS NULL OR \"NextDoseDate\" > \"VaccinationDate\"");
                         });
                 });
 

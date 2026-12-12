@@ -5,10 +5,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Vet360.Web.Data;
 using Vet360.Web.Models.Entities;
 using Vet360.Web.Security;
+using Vet360.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<PetPhotoStorage>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
@@ -67,6 +69,26 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/PetPhotos"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            var directives = context.Response.Headers.CacheControl
+                .ToString()
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            directives.Add("private");
+            directives.Add("no-store");
+            context.Response.Headers.CacheControl = string.Join(", ", directives);
+            return Task.CompletedTask;
+        });
+    }
+
+    await next();
+});
 
 app.UseAuthentication();
 app.UseAuthorization();

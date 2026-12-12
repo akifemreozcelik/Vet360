@@ -34,6 +34,9 @@ public class Pet : IValidatableObject
         ConvertValueInInvariantCulture = true)]
     public decimal? Weight { get; set; }
 
+    [StringLength(100, ErrorMessage = "Fotoğraf dosya adı en fazla 100 karakter olabilir.")]
+    public string? PhotoFileName { get; set; }
+
     public ApplicationUser Owner { get; set; } = null!;
 
     public ICollection<VaccinationRecord> VaccinationRecords { get; set; } = new List<VaccinationRecord>();

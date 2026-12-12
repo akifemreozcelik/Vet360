@@ -1,8 +1,8 @@
 # Vet360 – Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-**Öğrenci Numarası:** B241210372  
-**Adı Soyadı:** Akif Emre Özçelik  
-**Ders Grubu:** 1A  
+**Öğrenci Numarası:** B241210372<br>
+**Adı Soyadı:** Akif Emre Özçelik<br>
+**Ders Grubu:** 1A<br>
 **GitHub:** https://github.com/akifemreozcelik/Vet360
 
 ## Proje Hakkında
@@ -13,12 +13,14 @@ Projenin amacı, veteriner kliniklerinin hizmetlerini, veteriner hekimlerin çal
 
 ## Planlanan ve Aşamalı Özellikler
 
-- Klinik ve hizmet yönetimi
-- Veteriner hekim ve uzmanlık alanı yönetimi
-- Veteriner müsaitlik saatlerinin yönetimi
-- Kullanıcı kayıt ve giriş işlemleri
-- Evcil hayvan yönetimi
-- Aşı ve muayene geçmişi takibi
+- Klinik ve hizmet yönetimi (uygulandı)
+- Veteriner hekim ve uzmanlık alanı yönetimi (uygulandı)
+- Veteriner müsaitlik saatlerinin yönetimi (uygulandı)
+- Kullanıcı kayıt ve giriş işlemleri (uygulandı)
+- Üye paneli, evcil hayvan CRUD ve güvenli fotoğraf yükleme (uygulandı)
+- Yönetici evcil hayvan ve aşı kaydı yönetimi (uygulandı)
+- Üyeye özel aşı geçmişi, yaklaşan ve gecikmiş doz takibi (uygulandı)
+- Muayene geçmişi ve randevu oluşturma (sonraki aşamalar)
 - Randevu oluşturma ve onaylama
 - Hizmet süresine bağlı randevu çakışma kontrolü
 - Rol bazlı yetkilendirme
@@ -92,6 +94,10 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 - Pasif veya etkin profili bulunmayan veterinerlerin eski oturumlarında veteriner rolü her istekte doğrulanır. Veteriner paneli sadece oturum sahibinin salt-okunur profil, uzmanlık, hizmet ve müsaitlik bilgilerini gösterir.
 - Aşama 7 mevcut veritabanı şemasını değiştirmez; yeni migration gerekmedi. Uygulama ve test veritabanları PostgreSQL olarak kalır.
 - Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
+- Aşama 8 kapsamında üye paneli; sahiplik kapsamlı evcil hayvan listeleme, ekleme, düzenleme ve silme; özel fotoğraf saklama; yönetici hayvan/aşı yönetimi ve üyeye özel aşı durumu ekranları tamamlandı.
+- Fotoğraflar içerik doğrulamasından geçirilir, 5 MB ve 16 megapiksel sınırlarına tabidir, rastgele dosya adıyla web root dışında saklanır ve yalnız yetkili yönetici veya hayvan sahibi tarafından görüntülenir.
+- `20261208144821_AddPetPhotoFileNameAndStrictNextDose` migration'ı `vet360_db` ve `vet360_test_db` veritabanlarında uygulanmıştır. Migration yalnız nullable `Pets.PhotoFileName` kolonunu ekler ve sonraki doz tarihinin uygulama tarihinden sonra olmasını zorunlu kılar.
+- Aşama 8 sonrasında toplam 167 otomatik test bulunur; gerçek PostgreSQL ve ASP.NET Core HTTP testleri üyelik, sahiplik, fotoğraf, yönetici işlemleri, sağlık geçmişi, demo yönetici oturum geçersizleştirmesi ve test-veritabanı izolasyonunu kapsar.
 - Uygulama geliştirme süreci devam etmektedir.
 
 Geliştirme süreci boyunca kaynak kodlar, veritabanı modeli, API dokümantasyonu, MCP araçları ve uygulama ekran görüntüleri bu depo üzerinden paylaşılacaktır.
@@ -115,7 +121,7 @@ Vet360/
 │       │   ├── Enums/
 │       │   └── ViewModels/     # Hesap ve yönetim formları
 │       ├── Security/           # Identity seed ve hesap güvenliği
-│       ├── Services/           # Sonraki aşamalarda kullanılacak
+│       ├── Services/           # Fotoğraf depolama, yaş ve aşı takvimi yardımcıları
 │       ├── Views/
 │       └── wwwroot/
 ├── tests/
@@ -131,18 +137,23 @@ Vet360/
 - ASP.NET Core 10 çalışma zamanı
 - PostgreSQL 18
 
-Entity Framework Core, Npgsql ve `dotnet-ef` sürümleri proje dosyaları ve `dotnet-tools.json` içinde sabitlenmiştir.
+Entity Framework Core 10.0.16, Npgsql 10.0.4, SkiaSharp/native assets 4.159.0 ve `dotnet-ef` 10.0.16 sürümleri proje dosyaları ve `dotnet-tools.json` içinde sabitlenmiştir. SkiaSharp, yüklenen JPEG/PNG/WebP fotoğraflarının içeriğini doğrulamak için kullanılır.
 
 ## PostgreSQL ve User Secrets
 
-Uygulama ve entegrasyon testleri farklı veritabanı bağlantı anahtarları kullanır. Yerel PostgreSQL'de `vet360_app` rolü ile `vet360_db` ve `vet360_test_db` veritabanları hazır olmalıdır. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın; her projeye Secret Manager ile ekleyin:
+Uygulama ve entegrasyon testleri ayrı PostgreSQL rolleri ve User Secrets bağlantıları kullanır:
+
+- `vet360_app`, `vet360_db` uygulama veritabanına bağlanır.
+- `vet360_test_runner`, yalnızca `vet360_test_db` test veritabanına bağlanır. Superuser, veritabanı oluşturma veya rol oluşturma yetkisi yoktur; `vet360_db` bağlantısı PostgreSQL seviyesinde reddedilir.
+
+Test rolünü PostgreSQL yöneticisiyle yalnızca `vet360_test_db` için oluşturup gerekli şema, tablo ve sequence izinlerini bu veritabanıyla sınırlayın. `vet360_db` için test rolüne `CONNECT` veya tablo yazma izni vermeyin; `PUBLIC` erişimini de denetleyin. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın; her projeye Secret Manager ile ekleyin:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vet360_db;Username=vet360_app;Password=<yerel-parolaniz>" --project src/Vet360.Web
-dotnet user-secrets set "ConnectionStrings:TestConnection" "Host=localhost;Port=5432;Database=vet360_test_db;Username=vet360_app;Password=<yerel-parolaniz>" --project tests/Vet360.Tests
+dotnet user-secrets set "ConnectionStrings:TestConnection" "Host=localhost;Port=5432;Database=vet360_test_db;Username=vet360_test_runner;Password=<test-parolaniz>" --project tests/Vet360.Tests
 ```
 
-`<yerel-parolaniz>` yer tutucusunu kendi yerel parolanızla değiştirin. Gerçek parola veya connection string'i Git'e eklemeyin ve paylaşmayın.
+`<yerel-parolaniz>` ve `<test-parolaniz>` yer tutucularını ilgili rollerin ayrı yerel parolalarıyla değiştirin. Gerçek parola veya connection string'i Git'e eklemeyin ve paylaşmayın.
 
 Development demo yöneticisi ayrıca yalnızca uygulamanın User Secrets deposunda yapılandırılır:
 
@@ -151,7 +162,7 @@ dotnet user-secrets set "DemoAdmin:Enabled" "true" --project src/Vet360.Web
 dotnet user-secrets set "DemoAdmin:Password" "<yerel-demo-parolaniz>" --project src/Vet360.Web
 ```
 
-Demo yönetici e-posta adresi `admin@vet360.local` değeridir. Demo parolası kaynak kodda veya belgelerde tutulmaz. Kısa demo parola istisnası yalnızca Development ortamında, bu hesap ve açık yapılandırma için geçerlidir; üretimde demo kurulumu etkinleştirilirse uygulama başlatılmaz. Normal üyelik parolaları güçlü parola politikasına tabidir.
+Demo yönetici e-posta adresi `b241210372@sakarya.edu.tr` değeridir. Demo parolası kaynak kodda veya belgelerde tutulmaz. Kısa demo parola istisnası yalnızca Development ortamında, bu hesap ve açık yapılandırma için geçerlidir; üretimde demo kurulumu etkinleştirilirse uygulama başlatılmaz. Normal üyelik parolaları güçlü parola politikasına tabidir.
 
 ## Migration ve Yerel Çalıştırma
 
@@ -160,6 +171,16 @@ Proje kökünde EF Core aracını geri yükleyip migration'ı uygulayın:
 ```bash
 dotnet tool restore
 dotnet tool run dotnet-ef database update --project src/Vet360.Web --startup-project src/Vet360.Web
+```
+
+Test veritabanına migration uygularken `vet360_test_runner` bağlantısını yalnızca geçici ortam değişkeni olarak verin; uygulamanın `DefaultConnection` User Secret'ını değiştirmeyin veya parolayı komut satırı argümanı olarak geçmeyin:
+
+```bash
+printf "Test veritabanı bağlantısı (gizli): "
+read -r -s VET360_TEST_DB_CONNECTION
+printf "\n"
+ConnectionStrings__DefaultConnection="$VET360_TEST_DB_CONNECTION" dotnet tool run dotnet-ef database update --project src/Vet360.Web --startup-project src/Vet360.Web
+unset VET360_TEST_DB_CONNECTION
 ```
 
 Bağımlılıkları geri yüklemek ve uygulamayı HTTP profiliyle başlatmak için:
@@ -178,6 +199,6 @@ Uygulama `http://localhost:5072` adresinde açılır. Durdurmak için `Ctrl+C` k
 dotnet test
 ```
 
-Test projesi `TestConnection` User Secret'ını kullanır ve yalnızca `vet360_test_db` veritabanına bağlanmayı kabul eder. Identity HTTP test sunucusu da uygulama bağlantısını bu test veritabanına yönlendirir; gerçek uygulama veritabanına test kaydı yazmaz. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
+Test projesi `TestConnection` User Secret'ını ve `vet360_test_runner` rolünü kullanır; bağlantı dizesindeki veritabanı ve rol ile gerçek `current_database()` sonucu doğrulanmadan test işlemi başlatılmaz. PostgreSQL ayrıca test rolünün `vet360_db` veritabanına bağlanmasını engeller. Identity HTTP test sunucusu da yalnızca test bağlantısını kullanır. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
 
-Test paketi 161 otomatik test içerir: Aşama 7 veteriner yönetimi, erişim güvenliği, uzmanlık/hizmet ilişkileri, haftalık müsaitlik ve eşzamanlılık için 24 gerçek PostgreSQL/HTTP entegrasyon testi; ayrıca önceki 137 model, PostgreSQL, Identity ve Aşama 6 testleri. Test veritabanı `vet360_test_db` dışına test kaydı yazılmaz.
+Test paketi 168 otomatik test içerir. Testler model doğrulamaları, PostgreSQL ilişkileri ve kısıtlamaları, Identity/HTTP akışları, Aşama 6-8 işlevleri ve test veritabanı izolasyonunu kapsar. Testler yalnızca `vet360_test_db` üzerinde çalışır.

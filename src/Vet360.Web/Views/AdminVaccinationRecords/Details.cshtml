@@ -1,0 +1,20 @@
+@model VaccinationRecord
+@{
+    ViewData["Title"] = "Aşı Kaydı";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-success fw-semibold mb-2">Aşı Kayıtları</p><h1>@Model.VaccineName</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <dl class="row">
+        <dt class="col-sm-4">Hayvan</dt><dd class="col-sm-8"><a asp-controller="AdminPets" asp-action="Details" asp-route-id="@Model.PetId">@Model.Pet.Name</a></dd>
+        <dt class="col-sm-4">Sahip</dt><dd class="col-sm-8">@Model.Pet.Owner.FirstName @Model.Pet.Owner.LastName</dd>
+        <dt class="col-sm-4">Veteriner</dt><dd class="col-sm-8">@Model.Veterinarian.ApplicationUser.FirstName @Model.Veterinarian.ApplicationUser.LastName</dd>
+        <dt class="col-sm-4">Uygulama tarihi</dt><dd class="col-sm-8">@Model.VaccinationDate.ToString("dd.MM.yyyy")</dd>
+        <dt class="col-sm-4">Sonraki doz</dt><dd class="col-sm-8">@(Model.NextDoseDate?.ToString("dd.MM.yyyy") ?? "Planlanmadı")</dd>
+        <dt class="col-sm-4">Notlar</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Notes) ? "—" : Model.Notes)</dd>
+    </dl>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye dön</a>
+</div></div>

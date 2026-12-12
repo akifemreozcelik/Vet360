@@ -37,10 +37,10 @@ public class VaccinationRecord : IValidatableObject
                 [nameof(VaccinationDate)]);
         }
 
-        if (NextDoseDate.HasValue && NextDoseDate.Value < VaccinationDate)
+        if (NextDoseDate.HasValue && NextDoseDate.Value <= VaccinationDate)
         {
             yield return new ValidationResult(
-                "Sonraki aşı tarihi mevcut aşı tarihinden önce olamaz.",
+                "Sonraki aşı tarihi uygulama tarihinden sonra olmalıdır.",
                 [nameof(NextDoseDate)]);
         }
     }

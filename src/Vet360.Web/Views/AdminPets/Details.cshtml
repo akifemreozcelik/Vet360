@@ -1,0 +1,45 @@
+@model PetDetailsViewModel
+@{
+    ViewData["Title"] = "Evcil Hayvan Detayı";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-success fw-semibold mb-2">Evcil Hayvanlar</p><h1>@Model.Name</h1></div></div>
+<div class="card admin-card mb-4"><div class="card-body">
+    <div class="d-flex flex-column flex-md-row gap-4">
+        @if (Model.PhotoFileName is not null)
+        {
+            <img src="@Url.Action("Show", "PetPhotos", new { id = Model.Id })" class="pet-detail-photo" alt="@Model.Name adlı evcil hayvan" />
+        }
+        else
+        {
+            <div class="pet-photo-placeholder pet-detail-photo" aria-hidden="true">🐾</div>
+        }
+        <div>
+            <dl class="row">
+                <dt class="col-sm-4">Sahip</dt><dd class="col-sm-8">@Model.OwnerName</dd>
+                <dt class="col-sm-4">Tür / ırk</dt><dd class="col-sm-8">@Model.Species / @Model.Breed</dd>
+                <dt class="col-sm-4">Doğum tarihi</dt><dd class="col-sm-8">@Model.BirthDate.ToString("dd.MM.yyyy") (@Model.Age)</dd>
+                <dt class="col-sm-4">Kilo</dt><dd class="col-sm-8">@Model.Weight.ToString("0.##") kg</dd>
+            </dl>
+            <div class="d-flex gap-2">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+                <a asp-controller="AdminVaccinationRecords" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-primary">Aşı kaydı ekle</a>
+            </div>
+        </div>
+    </div>
+</div></div>
+<div class="card admin-card"><div class="card-header"><h2 class="h5 mb-0">Aşı geçmişi</h2></div>
+    @if (Model.Vaccinations.Count == 0)
+    {
+        <div class="card-body"><p class="text-muted mb-0">Aşı kaydı bulunmuyor.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table align-middle mb-0">
+            <thead><tr><th>Aşı</th><th>Uygulama tarihi</th><th>Sonraki doz</th><th>Veteriner</th></tr></thead>
+            <tbody>@foreach (var record in Model.Vaccinations) { <tr><td>@record.VaccineName</td><td>@record.VaccinationDate.ToString("dd.MM.yyyy")</td><td>@(record.NextDoseDate?.ToString("dd.MM.yyyy") ?? "—")</td><td>@record.VeterinarianName</td></tr> }</tbody>
+        </table></div>
+    }
+</div>

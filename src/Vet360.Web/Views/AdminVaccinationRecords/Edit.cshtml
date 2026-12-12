@@ -1,0 +1,17 @@
+@model VaccinationFormViewModel
+@{
+    ViewData["Title"] = "Aşı Kaydını Düzenle";
+    Layout = "_AdminLayout";
+}
+
+<div class="admin-page-heading"><div><p class="text-uppercase text-success fw-semibold mb-2">Aşı Kayıtları</p><h1>Aşı kaydını düzenle</h1></div></div>
+<div class="card admin-card"><div class="card-body">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <input asp-for="Id" type="hidden" />
+        <partial name="_VaccinationForm" model="Model" />
+        <button type="submit" class="btn btn-primary">Değişiklikleri kaydet</button>
+        <a asp-action="Index" class="btn btn-outline-secondary ms-2">İptal</a>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

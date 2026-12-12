@@ -1,13 +1,118 @@
+@model MemberDashboardViewModel
 @{
     ViewData["Title"] = "Üye Paneli";
 }
 
 <section class="container py-5 mt-5">
-    <div class="card shadow-sm">
-        <div class="card-body p-4 p-md-5">
-            <p class="text-uppercase text-success fw-semibold mb-2">Üye</p>
-            <h1 class="h2">Üye Paneli</h1>
-            <p class="mb-0">Merhaba, @User.FindFirst("first_name")?.Value. Bu alan yalnızca Üye rolüne açıktır.</p>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <p class="text-uppercase text-success fw-semibold mb-2">Üye paneli</p>
+            <h1 class="h2 mb-1">Merhaba, @Model.DisplayName</h1>
+            <p class="text-muted mb-0">Evcil hayvanlarınızın kayıtlarını ve aşı takvimini buradan takip edin.</p>
+        </div>
+        <a asp-controller="Pets" asp-action="Create" class="btn btn-primary">Evcil hayvan ekle</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="stat-card"><span>Evcil hayvan</span><strong>@Model.PetCount</strong></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><span>Aşı kaydı</span><strong>@Model.VaccinationCount</strong></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card stat-card-accent"><span>Yaklaşan aşı</span><strong>@Model.UpcomingVaccinationCount</strong></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card"><span>Gecikmiş aşı</span><strong>@Model.OverdueVaccinationCount</strong></div></div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h4 mb-0">Evcil hayvanlarım</h2>
+        <a asp-controller="Pets" asp-action="Index" class="btn btn-outline-primary btn-sm">Tümünü görüntüle</a>
+    </div>
+    @if (Model.Pets.Count == 0)
+    {
+        <div class="alert alert-info" role="status">
+            Henüz evcil hayvan kaydınız yok. İlk kaydınızı ekleyerek sağlık takibine başlayabilirsiniz.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3 mb-5">
+            @foreach (var pet in Model.Pets)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <article class="card h-100 shadow-sm">
+                        @if (pet.PhotoFileName is not null)
+                        {
+                            <img src="@Url.Action("Show", "PetPhotos", new { id = pet.Id })" class="card-img-top pet-card-photo" alt="@pet.Name adlı evcil hayvan" />
+                        }
+                        else
+                        {
+                            <div class="pet-photo-placeholder" aria-hidden="true">🐾</div>
+                        }
+                        <div class="card-body">
+                            <h3 class="h5 card-title">@pet.Name</h3>
+                            <p class="mb-1">@pet.Species · @pet.Breed</p>
+                            <p class="text-muted mb-3">@pet.Age · @pet.Weight.ToString("0.##") kg</p>
+                            <a asp-controller="Pets" asp-action="Details" asp-route-id="@pet.Id" class="btn btn-outline-primary btn-sm">Detay ve aşı geçmişi</a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h2 class="h5 mb-0">Yaklaşan aşılar</h2>
+                    <a asp-action="Vaccinations" class="btn btn-outline-primary btn-sm">Aşı takvimi</a>
+                </div>
+                <div class="card-body">
+                    @if (Model.UpcomingVaccinations.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Önümüzdeki 30 gün için planlanmış aşı bulunmuyor.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead><tr><th>Hayvan</th><th>Aşı</th><th>Sonraki doz</th><th>Durum</th></tr></thead>
+                                <tbody>
+                                @foreach (var record in Model.UpcomingVaccinations)
+                                {
+                                    <tr>
+                                        <td>@record.PetName</td>
+                                        <td>@record.VaccineName</td>
+                                        <td>@record.NextDoseDate?.ToString("dd.MM.yyyy")</td>
+                                        <td><span class="badge @(record.Status == "Bugün" ? "text-bg-warning" : "text-bg-info")">@record.Status</span></td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header"><h2 class="h5 mb-0">Gecikmiş aşılar</h2></div>
+                <div class="card-body">
+                    @if (Model.OverdueVaccinations.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Gecikmiş aşı takibi bulunmuyor.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                        @foreach (var record in Model.OverdueVaccinations)
+                        {
+                            <li class="list-group-item px-0">
+                                <strong>@record.PetName</strong> · @record.VaccineName
+                                <div class="small text-danger">Sonraki doz: @record.NextDoseDate?.ToString("dd.MM.yyyy")</div>
+                            </li>
+                        }
+                        </ul>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 </section>
