@@ -95,6 +95,7 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 - Aşama 7 mevcut veritabanı şemasını değiştirmez; yeni migration gerekmedi. Uygulama ve test veritabanları PostgreSQL olarak kalır.
 - Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
 - Aşama 8 kapsamında üye paneli; sahiplik kapsamlı evcil hayvan listeleme, ekleme, düzenleme ve silme; özel fotoğraf saklama; yönetici hayvan/aşı yönetimi ve üyeye özel aşı durumu ekranları tamamlandı.
+- Aşama 9 kapsamında ortak randevu servis katmanı; üye randevu talebi ve uygun saat seçimi; veteriner onay/ret ve atomik muayene kaydı; yönetici filtreleme ve durum yönetimi eklendi. Çakışmalar veteriner ve evcil hayvan için PostgreSQL transaction/advisory lock ile engellenir; saatler UTC saklanıp İstanbul saatinde gösterilir.
 - Fotoğraflar içerik doğrulamasından geçirilir, 5 MB ve 16 megapiksel sınırlarına tabidir, rastgele dosya adıyla web root dışında saklanır ve yalnız yetkili yönetici veya hayvan sahibi tarafından görüntülenir.
 - `20261208144821_AddPetPhotoFileNameAndStrictNextDose` migration'ı `vet360_db` ve `vet360_test_db` veritabanlarında uygulanmıştır. Migration yalnız nullable `Pets.PhotoFileName` kolonunu ekler ve sonraki doz tarihinin uygulama tarihinden sonra olmasını zorunlu kılar.
 - Aşama 8 sonrasında toplam 167 otomatik test bulunur; gerçek PostgreSQL ve ASP.NET Core HTTP testleri üyelik, sahiplik, fotoğraf, yönetici işlemleri, sağlık geçmişi, demo yönetici oturum geçersizleştirmesi ve test-veritabanı izolasyonunu kapsar.
@@ -201,4 +202,4 @@ dotnet test
 
 Test projesi `TestConnection` User Secret'ını ve `vet360_test_runner` rolünü kullanır; bağlantı dizesindeki veritabanı ve rol ile gerçek `current_database()` sonucu doğrulanmadan test işlemi başlatılmaz. PostgreSQL ayrıca test rolünün `vet360_db` veritabanına bağlanmasını engeller. Identity HTTP test sunucusu da yalnızca test bağlantısını kullanır. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
 
-Test paketi 168 otomatik test içerir. Testler model doğrulamaları, PostgreSQL ilişkileri ve kısıtlamaları, Identity/HTTP akışları, Aşama 6-8 işlevleri ve test veritabanı izolasyonunu kapsar. Testler yalnızca `vet360_test_db` üzerinde çalışır.
+Test paketi 186 otomatik test içerir; Aşama 9 randevu, çakışma, concurrency, yetkilendirme ve muayene senaryolarını da kapsar. Testler yalnızca `vet360_test_db` üzerinde çalışır.
