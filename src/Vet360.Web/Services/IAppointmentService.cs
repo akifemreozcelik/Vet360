@@ -13,7 +13,12 @@ public sealed record AppointmentItem(
     DateTimeOffset StartUtc, DateTimeOffset EndUtc, int DurationMinutes,
     decimal Price, AppointmentStatus Status, string OwnerId, string VeterinarianUserId,
     string? ExaminationNotes);
-public sealed record AppointmentFilter(DateOnly? Date, int? VeterinarianId, int? ServiceId, AppointmentStatus? Status);
+public sealed record AppointmentFilter(
+    DateOnly? Date,
+    int? VeterinarianId,
+    int? ServiceId,
+    AppointmentStatus? Status,
+    DateOnly? EndDate = null);
 public sealed record AppointmentCommandResult(bool Succeeded, string? Error, int? AppointmentId = null);
 
 public interface IAppointmentService

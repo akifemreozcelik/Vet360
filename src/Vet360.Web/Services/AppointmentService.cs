@@ -74,7 +74,18 @@ public sealed class AppointmentService(ApplicationDbContext database) : IAppoint
     public async Task<IReadOnlyList<AppointmentItem>> ListAsync(AppointmentActor actor, AppointmentFilter? filter = null, CancellationToken cancellationToken = default)
     {
         var query = AuthorizedQuery(actor).AsNoTracking();
-        if (filter?.Date is { } date) { var start = ToUtc(date, TimeOnly.MinValue); var end = start.AddDays(1); query = query.Where(x => x.StartDateTime >= start && x.StartDateTime < end); }
+        if (filter?.Date is { } date)
+        {
+            var start = ToUtc(date, TimeOnly.MinValue);
+            query = filter.EndDate.HasValue
+                ? query.Where(x => x.StartDateTime >= start)
+                : query.Where(x => x.StartDateTime >= start && x.StartDateTime < start.AddDays(1));
+        }
+        if (filter?.EndDate is { } endDate)
+        {
+            var end = ToUtc(endDate.AddDays(1), TimeOnly.MinValue);
+            query = query.Where(x => x.StartDateTime < end);
+        }
         if (filter?.VeterinarianId is { } veterinarianId) query = query.Where(x => x.VeterinarianId == veterinarianId);
         if (filter?.ServiceId is { } serviceId) query = query.Where(x => x.ServiceId == serviceId);
         if (filter?.Status is { } status) query = query.Where(x => x.Status == status);

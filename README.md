@@ -26,7 +26,7 @@ Projenin amacı, veteriner kliniklerinin hizmetlerini, veteriner hekimlerin çal
 - Rol bazlı yetkilendirme
 - Admin yönetim paneli
 - İstemci ve sunucu taraflı veri doğrulama
-- LINQ tabanlı REST API
+- LINQ tabanlı REST API (uygulandı)
 - MCP tabanlı yapay zekâ entegrasyonu
 
 ## Kullanılacak Teknolojiler
@@ -96,9 +96,10 @@ MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
 - Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
 - Aşama 8 kapsamında üye paneli; sahiplik kapsamlı evcil hayvan listeleme, ekleme, düzenleme ve silme; özel fotoğraf saklama; yönetici hayvan/aşı yönetimi ve üyeye özel aşı durumu ekranları tamamlandı.
 - Aşama 9 kapsamında ortak randevu servis katmanı; üye randevu talebi ve uygun saat seçimi; veteriner onay/ret ve atomik muayene kaydı; yönetici filtreleme ve durum yönetimi eklendi. Çakışmalar veteriner ve evcil hayvan için PostgreSQL transaction/advisory lock ile engellenir; saatler UTC saklanıp İstanbul saatinde gösterilir.
+- Aşama 10 kapsamında kimliği doğrulanmış hizmet, veteriner, uygun saat ve rol/sahiplik kapsamlı randevu REST API uçları tamamlandı. Randevu yazma ucu antiforgery ile korunur; fiyat, süre ve durum sunucuda belirlenir. Ayrıntılı sözleşme için [docs/API.md](docs/API.md) belgesine bakın.
 - Fotoğraflar içerik doğrulamasından geçirilir, 5 MB ve 16 megapiksel sınırlarına tabidir, rastgele dosya adıyla web root dışında saklanır ve yalnız yetkili yönetici veya hayvan sahibi tarafından görüntülenir.
 - `20261208144821_AddPetPhotoFileNameAndStrictNextDose` migration'ı `vet360_db` ve `vet360_test_db` veritabanlarında uygulanmıştır. Migration yalnız nullable `Pets.PhotoFileName` kolonunu ekler ve sonraki doz tarihinin uygulama tarihinden sonra olmasını zorunlu kılar.
-- Aşama 8 sonrasında toplam 167 otomatik test bulunur; gerçek PostgreSQL ve ASP.NET Core HTTP testleri üyelik, sahiplik, fotoğraf, yönetici işlemleri, sağlık geçmişi, demo yönetici oturum geçersizleştirmesi ve test-veritabanı izolasyonunu kapsar.
+- Aşama 10 sonrasında toplam 197 otomatik test bulunur; 186 mevcut test korunmuş, 11 REST API entegrasyon testi eklenmiştir. Gerçek PostgreSQL ve ASP.NET Core HTTP testleri üyelik, sahiplik, fotoğraf, yönetici işlemleri, sağlık geçmişi, randevu, API yetkilendirmesi ve test-veritabanı izolasyonunu kapsar.
 - Uygulama geliştirme süreci devam etmektedir.
 
 Geliştirme süreci boyunca kaynak kodlar, veritabanı modeli, API dokümantasyonu, MCP araçları ve uygulama ekran görüntüleri bu depo üzerinden paylaşılacaktır.
@@ -116,7 +117,7 @@ Vet360/
 │       ├── Data/
 │       │   ├── ApplicationDbContext.cs
 │       │   └── Migrations/
-│       ├── DTOs/               # Sonraki aşamalarda kullanılacak
+│       ├── DTOs/               # REST API veri aktarım modelleri
 │       ├── Models/
 │       │   ├── Entities/       # Veri modeli entity'leri
 │       │   ├── Enums/
@@ -202,4 +203,4 @@ dotnet test
 
 Test projesi `TestConnection` User Secret'ını ve `vet360_test_runner` rolünü kullanır; bağlantı dizesindeki veritabanı ve rol ile gerçek `current_database()` sonucu doğrulanmadan test işlemi başlatılmaz. PostgreSQL ayrıca test rolünün `vet360_db` veritabanına bağlanmasını engeller. Identity HTTP test sunucusu da yalnızca test bağlantısını kullanır. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
 
-Test paketi 186 otomatik test içerir; Aşama 9 randevu, çakışma, concurrency, yetkilendirme ve muayene senaryolarını da kapsar. Testler yalnızca `vet360_test_db` üzerinde çalışır.
+Test paketi 197 otomatik test içerir; 186 Aşama 9 testi ile 11 Aşama 10 REST API entegrasyon testini kapsar. Testler yalnızca `vet360_test_db` üzerinde çalışır.
