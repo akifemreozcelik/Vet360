@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "AI Asistan";
+    var configured = ViewBag.Configured is true;
+}
+<link rel="stylesheet" href="~/css/assistant.css" asp-append-version="true" />
+<section class="assistant-page py-5 mt-5">
+    <div class="container">
+        <div class="assistant-shell mx-auto">
+            <header class="assistant-header d-flex justify-content-between align-items-center gap-3">
+                <div><h1 class="h4 mb-1">Vet360 AI Asistan</h1><p class="mb-0">Klinik işlemleriniz için Türkçe yardımcı</p></div>
+                <button id="new-chat" class="btn btn-sm btn-outline-light">Yeni sohbet</button>
+            </header>
+            @if (!configured)
+            {
+                <div class="alert alert-warning m-3" role="alert">AI Asistan henüz yapılandırılmadı. Yönetici <code>Gemini:ApiKey</code> ayarını backend User Secrets veya ortam değişkeniyle eklemelidir.</div>
+            }
+            <div id="chat-log" class="chat-log" aria-live="polite">
+                <div class="message assistant-message">Merhaba! Randevu, aşı takvimi, hizmetler ve klinik saatleri hakkında yardımcı olabilirim. Teşhis veya tedavi önerisi veremem.</div>
+            </div>
+            <div class="quick-prompts px-3 pb-2">
+                @foreach (var prompt in new[] { "Veterinerlerin müsait saatlerini göster.", "Evcil hayvanımın yaklaşan aşıları neler?", "Genel muayene randevusu almak istiyorum.", "Klinik hangi günler açık?" })
+                { <button class="btn btn-sm btn-outline-primary quick-prompt" type="button">@prompt</button> }
+            </div>
+            <div id="assistant-error" class="alert alert-danger mx-3 d-none" role="alert"></div>
+            <form id="assistant-form" class="assistant-input" data-enabled="@configured.ToString().ToLowerInvariant()">
+                @Html.AntiForgeryToken()
+                <label for="message" class="visually-hidden">Mesajınız</label>
+                <textarea id="message" maxlength="1000" rows="2" placeholder="Mesajınızı yazın…" @(!configured ? "disabled" : null)></textarea>
+                <button class="btn btn-primary" type="submit" @(!configured ? "disabled" : null)>Gönder</button>
+            </form>
+            <div id="typing" class="typing d-none">Asistan yanıtlıyor…</div>
+        </div>
+    </div>
+</section>
+@section Scripts { <script src="~/js/assistant.js" asp-append-version="true"></script> }

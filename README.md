@@ -61,15 +61,17 @@ Evcil hayvanlarını kaydedebilir, randevu oluşturabilir ve hayvanlarının sa�
 
 ## MCP Entegrasyonu
 
-Proje kapsamında yapay zekâ asistanlarının uygulama ile iletişim kurabilmesini sağlayan bir MCP sunucusu geliştirilecektir.
-
-Planlanan MCP araçları:
+Uygulama `/mcp` adresinde kimliği doğrulanmış, stateless Streamable HTTP MCP sunucusu sağlar. Mevcut MCP araçları:
 
 - `uygun_saatler`
 - `asi_takvimi`
 - `randevu_olustur`
 
-MVC, REST API ve MCP araçları ortak servis katmanını kullanacaktır.
+MVC, REST API ve MCP araçları ortak servis katmanını kullanır. Kısa ömürlü üye tokenı, rol/sahiplik sınırları ve MCP Inspector bağlantısı için [MCP belgesine](docs/MCP.md) bakın.
+
+## AI Asistan
+
+Üye panelindeki AI Asistan, yapılandırılabilir Gemini Flash modeli ve mevcut MCP araçlarıyla Türkçe klinik işlem desteği sağlar. Randevu yazma işlemi süreli, kullanıcıya bağlı ve tek kullanımlık açık onay gerektirir. API anahtarı yalnız backend User Secrets/ortam değişkeninde tutulur; anahtar yokken diğer uygulama işlevleri normal çalışır. Kurulum, mimari ve güvenlik ayrıntıları için [AI Asistan belgesine](docs/AI_ASSISTANT.md) bakın.
 
 ## Proje Durumu
 
@@ -203,4 +205,4 @@ dotnet test
 
 Test projesi `TestConnection` User Secret'ını ve `vet360_test_runner` rolünü kullanır; bağlantı dizesindeki veritabanı ve rol ile gerçek `current_database()` sonucu doğrulanmadan test işlemi başlatılmaz. PostgreSQL ayrıca test rolünün `vet360_db` veritabanına bağlanmasını engeller. Identity HTTP test sunucusu da yalnızca test bağlantısını kullanır. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
 
-Test paketi 197 otomatik test içerir; 186 Aşama 9 testi ile 11 Aşama 10 REST API entegrasyon testini kapsar. Testler yalnızca `vet360_test_db` üzerinde çalışır.
+Test paketi 224 otomatik test içerir; 197 MVC/REST testine ek olarak 7 gerçek MCP protokol testi ve 20 anahtarsız Gemini/asistan güvenlik/regresyon testi bulunur. Testler yalnızca `vet360_test_db` üzerinde çalışır.

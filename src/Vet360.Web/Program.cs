@@ -1,17 +1,43 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Vet360.Web.Data;
 using Vet360.Web.Models.Entities;
+using Vet360.Web.Mcp;
 using Vet360.Web.Security;
 using Vet360.Web.Services;
+using Vet360.Web.Services.AI;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<PetPhotoStorage>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<McpTokenService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient("Gemini", client =>
+{
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddHttpClient("McpLoopback", client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddScoped<IMcpClientService, McpClientService>();
+builder.Services.AddScoped<IAiAssistantService, GeminiAssistantService>();
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpBearerAuthenticationHandler>(
+        McpBearerAuthenticationHandler.SchemeName, _ => { });
+builder.Services.AddAuthorization(options => options.AddPolicy("Mcp", policy =>
+{
+    policy.AddAuthenticationSchemes(McpBearerAuthenticationHandler.SchemeName);
+    policy.RequireAuthenticatedUser();
+}));
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<Vet360McpTools>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
@@ -50,7 +76,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.Events.OnRedirectToLogin = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (IsNonHtmlEndpoint(context.Request.Path))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -60,7 +86,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
     options.Events.OnRedirectToAccessDenied = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (IsNonHtmlEndpoint(context.Request.Path))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -93,6 +119,27 @@ app.UseRouting();
 
 app.Use(async (context, next) =>
 {
+    if (context.Request.Path.StartsWithSegments("/mcp"))
+    {
+        if (!app.Environment.IsDevelopment() && !context.Request.IsHttps)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+        var origin = context.Request.Headers.Origin.ToString();
+        if (!string.IsNullOrEmpty(origin)
+            && (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+                || !string.Equals(uri.Authority, context.Request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+    await next();
+});
+
+app.Use(async (context, next) =>
+{
     if (context.Request.Path.StartsWithSegments("/PetPhotos"))
     {
         context.Response.OnStarting(() =>
@@ -116,10 +163,17 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
+app.MapMcp("/mcp").RequireAuthorization("Mcp");
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+static bool IsNonHtmlEndpoint(PathString path) => path.StartsWithSegments("/api")
+    || path.StartsWithSegments("/mcp") || path.StartsWithSegments("/mcp-token")
+    || path.StartsWithSegments("/Assistant/Message") || path.StartsWithSegments("/Assistant/Confirm")
+    || path.StartsWithSegments("/Assistant/Reset");
 
 app.Run();
 
