@@ -4,7 +4,7 @@ namespace Vet360.Web.Models.Enums;
 
 public enum AppointmentStatus
 {
-    [Display(Name = "Bekliyor")]
+    [Display(Name = "Onay Bekliyor")]
     Pending = 0,
 
     [Display(Name = "Onaylandı")]

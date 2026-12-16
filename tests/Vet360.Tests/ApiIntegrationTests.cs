@@ -55,6 +55,14 @@ public sealed class ApiIntegrationTests(IdentityWebApplicationFactory factory) :
     }
 
     [Fact]
+    public async Task SearchFilters_RejectExcessiveLength()
+    {
+        var user = await CreateUserAsync(RoleNames.Member); using var client = await LoginAsync(user.Email!, Password);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/services?search={new string('a', 101)}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/veterinarians?search={new string('a', 101)}")).StatusCode);
+    }
+
+    [Fact]
     public async Task AvailabilityApi_UsesSharedSlotRules()
     {
         var s = await SeedAsync(); using var client = await LoginAsync(s.Owner.Email!, Password);

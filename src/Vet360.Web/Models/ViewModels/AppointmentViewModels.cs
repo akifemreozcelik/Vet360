@@ -26,6 +26,36 @@ public sealed class AppointmentListViewModel
     public IReadOnlyList<AppointmentOption> Services { get; set; } = [];
 }
 
+public sealed class VeterinarianCalendarViewModel
+{
+    public required DateOnly WeekStart { get; init; }
+    public required DateOnly Today { get; init; }
+    public IReadOnlyList<VeterinarianCalendarDayViewModel> Days { get; init; } = [];
+}
+
+public sealed class VeterinarianCalendarDayViewModel
+{
+    public required DateOnly Date { get; init; }
+    public required string DayName { get; init; }
+    public IReadOnlyList<VeterinarianCalendarHoursViewModel> WorkingHours { get; init; } = [];
+    public IReadOnlyList<AppointmentItem> Appointments { get; init; } = [];
+}
+
+public sealed record VeterinarianCalendarHoursViewModel(TimeOnly StartTime, TimeOnly EndTime);
+
+public static class AppointmentStatusDisplay
+{
+    public static string ToTurkishText(this AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Pending => "Onay Bekliyor",
+        AppointmentStatus.Approved => "Onaylandı",
+        AppointmentStatus.Rejected => "Reddedildi",
+        AppointmentStatus.Completed => "Tamamlandı",
+        AppointmentStatus.Cancelled => "İptal Edildi",
+        _ => status.ToString()
+    };
+}
+
 public sealed class ExaminationCreateViewModel
 {
     public int AppointmentId { get; set; }

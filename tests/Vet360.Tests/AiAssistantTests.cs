@@ -152,6 +152,7 @@ public sealed class AiAssistantTests(IdentityWebApplicationFactory factory) : IC
     }
 
     [Fact] public async Task AnonymousAssistantPage_IsNotAccessible() { using var client=factory.CreateClient(new WebApplicationFactoryClientOptions{AllowAutoRedirect=false}); var response=await client.GetAsync("/Assistant"); Assert.Equal(HttpStatusCode.Redirect,response.StatusCode); }
+    [Fact] public async Task ResponsesContainBaselineSecurityHeaders() { using var client=factory.CreateClient(); var response=await client.GetAsync("/Account/Login"); Assert.Equal("nosniff",response.Headers.GetValues("X-Content-Type-Options").Single()); Assert.Equal("DENY",response.Headers.GetValues("X-Frame-Options").Single()); Assert.True(response.Headers.Contains("Permissions-Policy")); }
     [Fact] public async Task AnonymousMessageCannotBypassAuthorizationOrCsrf() { using var client=factory.CreateClient(new WebApplicationFactoryClientOptions{AllowAutoRedirect=false}); var response=await client.PostAsync("/Assistant/Message",new StringContent("{\"message\":\"x\"}",Encoding.UTF8,"application/json")); Assert.Equal(HttpStatusCode.Unauthorized,response.StatusCode); Assert.Null(response.Headers.Location); }
     [Fact] public async Task AuthenticatedMessageWithoutCsrf_IsRejected()
     {

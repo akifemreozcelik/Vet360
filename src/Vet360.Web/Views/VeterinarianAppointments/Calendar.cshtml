@@ -1,0 +1,21 @@
+@model VeterinarianCalendarViewModel
+@{ ViewData["Title"] = "Haftalık Randevu Takvimi"; var previous = Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd"); var next = Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd"); }
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div><h1 class="h2 mb-1">Haftalık Randevu Takvimi</h1><p class="text-muted mb-0">@Model.WeekStart.ToString("dd.MM.yyyy") – @Model.WeekStart.AddDays(6).ToString("dd.MM.yyyy")</p></div>
+        <div class="btn-group" role="group" aria-label="Takvim haftası"><a asp-action="Calendar" asp-route-week="@previous" class="btn btn-outline-secondary">Önceki hafta</a><a asp-action="Calendar" class="btn btn-outline-primary">Bugün</a><a asp-action="Calendar" asp-route-week="@next" class="btn btn-outline-secondary">Sonraki hafta</a></div>
+    </div>
+    <div class="row g-3">
+        @foreach (var day in Model.Days)
+        {
+            <div class="col-12 col-md-6 col-xl-4"><section class="card h-100 @(day.Date == Model.Today ? "border-primary" : "")">
+                <div class="card-header bg-white"><h2 class="h6 mb-1">@day.DayName</h2><span class="text-muted">@day.Date.ToString("dd.MM.yyyy")</span></div>
+                <div class="card-body">
+                    <p class="small mb-3"><strong>Çalışma saatleri:</strong><br />@(day.WorkingHours.Count == 0 ? "Çalışma saati tanımlı değil" : string.Join(", ", day.WorkingHours.Select(x => $"{x.StartTime.ToString("HH:mm")}–{x.EndTime.ToString("HH:mm")}")))</p>
+                    @if (day.Appointments.Count == 0) { <p class="text-muted mb-0">Randevu yok.</p> }
+                    else { <div class="d-grid gap-3">@foreach (var item in day.Appointments) { var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(item.StartUtc, "Europe/Istanbul"); <div class="border-start border-3 border-primary ps-3"><strong>@local.ToString("HH:mm") — @item.PetName</strong><div class="small">@item.ServiceName</div><div class="small text-muted mb-2">@item.Status.ToTurkishText()</div><div class="d-flex flex-wrap gap-2"><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Detay</a>@if (item.Status == AppointmentStatus.Pending) { <form asp-action="Approve" asp-route-id="@item.Id" method="post"><button class="btn btn-sm btn-success">Onayla</button></form><form asp-action="Reject" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Randevu reddedilsin mi?')"><button class="btn btn-sm btn-outline-danger">Reddet</button></form> }</div></div> }</div> }
+                </div>
+            </section></div>
+        }
+    </div>
+</div>

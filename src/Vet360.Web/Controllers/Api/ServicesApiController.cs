@@ -14,7 +14,8 @@ public sealed class ServicesApiController(ApplicationDbContext database) : Contr
         string? search, decimal? minPrice, decimal? maxPrice, int? durationMinutes,
         int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        if (page < 1 || pageSize is < 1 or > 100 || minPrice < 0 || maxPrice < 0 || minPrice > maxPrice || durationMinutes <= 0)
+        if (page < 1 || pageSize is < 1 or > 100 || minPrice < 0 || maxPrice < 0 || minPrice > maxPrice || durationMinutes <= 0
+            || search?.Length > 100)
             return ValidationProblem("Filtre veya sayfalama değerleri geçersiz.");
         var query = database.Services.AsNoTracking().Where(x => x.IsActive);
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(x => EF.Functions.ILike(x.Name, $"%{search.Trim()}%"));

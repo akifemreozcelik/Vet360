@@ -1,14 +1,15 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Vet360.Web.Models;
+using Vet360.Web.Services;
 
 namespace Vet360.Web.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IHomePageService homePage) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        return View();
+        return View(await homePage.GetAsync(cancellationToken));
     }
 
     public IActionResult Privacy()

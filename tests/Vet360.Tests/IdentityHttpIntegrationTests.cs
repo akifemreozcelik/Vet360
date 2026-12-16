@@ -66,15 +66,19 @@ public class IdentityHttpIntegrationTests(IdentityWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task Home_ReportsTheCurrentDevelopmentStage()
+    public async Task Home_PresentsClinicContentWithoutProjectStageLabels()
     {
         using var client = NewClient();
         using var response = await client.GetAsync("/");
         var body = await GetRenderedTextAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Aşama 8", body);
-        Assert.Contains("Üye Paneli ve Evcil Hayvan Yönetimi", body);
+        Assert.Contains("Evcil dostların sağlığı için", body);
+        Assert.Contains("360° takip", body);
+        Assert.Contains("Hizmetlerimiz", body);
+        Assert.Contains("Veterinerlerimiz", body);
+        Assert.DoesNotContain("Aşama", body);
+        Assert.DoesNotContain("Geliştirme Durumu", body);
     }
 
     [Fact]

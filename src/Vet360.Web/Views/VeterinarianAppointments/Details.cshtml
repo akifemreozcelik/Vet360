@@ -1,3 +1,15 @@
 @model AppointmentItem
-@{ ViewData["Title"]="Randevu Detayı"; var local=TimeZoneInfo.ConvertTimeBySystemTimeZoneId(Model.StartUtc,"Europe/Istanbul"); }
-<div class="container py-5"><h1 class="h2">Randevu Detayı</h1><p><strong>@local.ToString("dd.MM.yyyy HH:mm")</strong> — @Model.PetName — @Model.ServiceName — @Model.Status</p>@if(Model.Status==AppointmentStatus.Pending){<div class="d-flex gap-2"><form asp-action="Approve" asp-route-id="@Model.Id" method="post"><button class="btn btn-success">Onayla</button></form><form asp-action="Reject" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Reddedilsin mi?')"><button class="btn btn-danger">Reddet</button></form></div>}@if(Model.Status==AppointmentStatus.Approved && Model.StartUtc<=DateTimeOffset.UtcNow){<form asp-action="Complete" method="post" class="card card-body mt-3"><input type="hidden" name="AppointmentId" value="@Model.Id"/><label class="form-label">Muayene notu</label><textarea name="Notes" class="form-control" maxlength="4000" required></textarea><button class="btn btn-primary mt-2">Muayeneyi tamamla</button></form>}@if(Model.ExaminationNotes is not null){<div class="alert alert-light mt-3">@Model.ExaminationNotes</div>}</div>
+@{ ViewData["Title"] = "Randevu Detayı"; var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(Model.StartUtc, "Europe/Istanbul"); }
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4"><h1 class="h2 mb-0">Randevu Detayı</h1><a asp-action="Index" class="btn btn-outline-secondary">Randevulara dön</a></div>
+    <div class="card mb-4"><div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-3">Tarih ve saat</dt><dd class="col-sm-9">@local.ToString("dd.MM.yyyy HH:mm")</dd>
+        <dt class="col-sm-3">Hasta</dt><dd class="col-sm-9">@Model.PetName</dd>
+        <dt class="col-sm-3">Hizmet</dt><dd class="col-sm-9">@Model.ServiceName</dd>
+        <dt class="col-sm-3">Süre</dt><dd class="col-sm-9">@Model.DurationMinutes dakika</dd>
+        <dt class="col-sm-3">Durum</dt><dd class="col-sm-9">@Model.Status.ToTurkishText()</dd>
+        @if (Model.ExaminationNotes is not null) { <dt class="col-sm-3">Muayene notu</dt><dd class="col-sm-9">@Model.ExaminationNotes</dd> }
+    </dl></div></div>
+    @if (Model.Status == AppointmentStatus.Pending) { <div class="d-flex gap-2 mb-4"><form asp-action="Approve" asp-route-id="@Model.Id" method="post"><button class="btn btn-success">Onayla</button></form><form asp-action="Reject" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Reddedilsin mi?')"><button class="btn btn-danger">Reddet</button></form></div> }
+    @if (Model.Status == AppointmentStatus.Approved && Model.StartUtc <= DateTimeOffset.UtcNow) { <form asp-action="Complete" method="post" class="card card-body"><input type="hidden" name="AppointmentId" value="@Model.Id"/><label class="form-label">Muayene notu</label><textarea name="Notes" class="form-control" maxlength="4000" required></textarea><button class="btn btn-primary mt-3">Muayeneyi tamamla</button></form> }
+</div>

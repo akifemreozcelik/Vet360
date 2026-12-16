@@ -1,85 +1,34 @@
-﻿@{
-    ViewData["Title"] = "Ana Sayfa";
+@model HomePageViewModel
+@functions {
+    private static string DayName(DayOfWeek day) => day switch { DayOfWeek.Monday => "Pazartesi", DayOfWeek.Tuesday => "Salı", DayOfWeek.Wednesday => "Çarşamba", DayOfWeek.Thursday => "Perşembe", DayOfWeek.Friday => "Cuma", DayOfWeek.Saturday => "Cumartesi", DayOfWeek.Sunday => "Pazar", _ => "" };
 }
+@{ ViewData["Title"] = "Ana Sayfa"; }
 
 <section class="hero-section">
-    <div class="container position-relative">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-7">
-                <span class="eyebrow">Veteriner kliniği yönetim platformu</span>
-                <h1>Evcil dostların sağlığı için <span>360° takip</span></h1>
-                <p class="hero-copy">
-                    Vet360; klinik hizmetlerini, evcil hayvanların sağlık geçmişini ve randevu
-                    süreçlerini tek bir çatı altında buluşturmak üzere geliştirilen bir web projesidir.
-                </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a class="btn btn-primary btn-lg" href="#hizmetler">Projeyi Keşfet</a>
-                    <a class="btn btn-outline-light btn-lg" href="#durum">Geliştirme Durumu</a>
-                </div>
-            </div>
-            <div class="col-lg-5">
-                <div class="hero-card" aria-label="Vet360 proje özeti">
-                    <div class="hero-card-icon" aria-hidden="true">+</div>
-                    <p class="hero-card-label">Vet360 ile</p>
-                    <h2>Sağlık bilgisi, randevu ve klinik hizmetleri bir arada.</h2>
-                    <div class="hero-card-meta">
-                        <span>ASP.NET Core MVC</span>
-                        <span>Responsive tasarım</span>
-                    </div>
-                </div>
-            </div>
+    <div class="container position-relative"><div class="row align-items-center g-5">
+        <div class="col-lg-7">
+            <span class="eyebrow">Evcil dostlarınız için</span>
+            <h1>Evcil dostların sağlığı için <span>360° takip</span></h1>
+            <p class="hero-copy">Evcil dostlarınızın muayene, aşı ve sağlık takibini kolayca yapın. Veterinerlerimizi inceleyin ve online randevu oluşturun.</p>
+            <div class="d-flex flex-wrap gap-3"><a class="btn btn-primary btn-lg" asp-controller="MemberAppointments" asp-action="Create">Randevu Al</a><a class="btn btn-outline-light btn-lg" href="#hizmetler">Hizmetlerimizi İncele</a></div>
         </div>
-    </div>
+        <div class="col-lg-5"><div class="hero-card" aria-label="Vet360 hizmet özeti"><div class="hero-card-icon" aria-hidden="true">+</div><p class="hero-card-label">Vet360 ile</p><h2>Sağlık bilgisi, randevu ve klinik hizmetleri bir arada.</h2><div class="hero-card-meta"><span>Online Randevu</span><span>Sağlık Takibi</span></div></div></div>
+    </div></div>
 </section>
 
-<section class="features-section" id="hizmetler">
-    <div class="container">
-        <div class="section-heading text-center mx-auto">
-            <span class="eyebrow text-teal">Proje kapsamı</span>
-            <h2>Kliniğin ihtiyaç duyduğu temel süreçler</h2>
-            <p>Bu alanlar projenin ilerleyen geliştirme aşamalarında kullanıma sunulacaktır.</p>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-4">
-                <article class="feature-card h-100">
-                    <div class="feature-number" aria-hidden="true">01</div>
-                    <h3>Klinik Hizmetleri</h3>
-                    <p>Muayene, bakım ve klinik hizmetlerinin düzenli biçimde yönetilmesi planlanmaktadır.</p>
-                </article>
-            </div>
-            <div class="col-md-4">
-                <article class="feature-card h-100">
-                    <div class="feature-number" aria-hidden="true">02</div>
-                    <h3>Sağlık Takibi</h3>
-                    <p>Evcil hayvanların muayene ve aşı geçmişinin güvenli şekilde izlenmesi hedeflenmektedir.</p>
-                </article>
-            </div>
-            <div class="col-md-4">
-                <article class="feature-card h-100">
-                    <div class="feature-number" aria-hidden="true">03</div>
-                    <h3>Randevu Sistemi</h3>
-                    <p>Veteriner müsaitliğine ve hizmet süresine göre randevu oluşturulması planlanmaktadır.</p>
-                </article>
-            </div>
-        </div>
-    </div>
-</section>
+<section class="features-section" id="hizmetler"><div class="container">
+    <div class="section-heading text-center mx-auto"><span class="eyebrow text-teal">Hizmetlerimiz</span><h2>Evcil dostlarınız için klinik hizmetleri</h2></div>
+    @if (Model.Services.Count == 0) { <p class="text-center text-muted">Aktif hizmet bilgisi bulunmuyor.</p> }
+    else { <div class="row g-4">@foreach (var service in Model.Services) { <div class="col-md-6 col-lg-4"><article class="feature-card h-100"><h3>@service.Name</h3>@if (!string.IsNullOrWhiteSpace(service.Description)) { <p>@service.Description</p> }<p class="mb-0"><strong>@service.Price.ToString("N2") TL</strong> · @service.DurationMinutes dakika</p></article></div> }</div> }
+</div></section>
 
-<section class="status-section" id="durum">
-    <div class="container">
-        <div class="status-panel">
-            <div>
-                <span class="status-badge"><span aria-hidden="true"></span> Geliştirme sürüyor</span>
-                <h2>Üye paneli ve evcil hayvan sağlık takibi hazırlandı</h2>
-                <p class="mb-0">
-                    Üyelik, klinik ve veteriner yönetimi ile evcil hayvan ve aşı takibi kullanıma hazır.
-                    Randevu oluşturma ve muayene süreçleri sonraki aşamalarda geliştirilecektir.
-                </p>
-            </div>
-            <div class="status-stage" aria-label="Mevcut aşama">
-                <strong>Aşama 8</strong>
-                <span>Üye Paneli ve Evcil Hayvan Yönetimi</span>
-            </div>
-        </div>
-    </div>
-</section>
+<section class="features-section pt-0" id="veterinerler"><div class="container">
+    <div class="section-heading text-center mx-auto"><span class="eyebrow text-teal">Veterinerlerimiz</span><h2>Uzman veteriner kadromuz</h2></div>
+    @if (Model.Veterinarians.Count == 0) { <p class="text-center text-muted">Aktif veteriner bilgisi bulunmuyor.</p> }
+    else { <div class="row g-4">@foreach (var veterinarian in Model.Veterinarians) { <div class="col-md-6 col-lg-4"><article class="feature-card h-100"><h3>@veterinarian.FullName</h3><p>@veterinarian.ProfessionalTitle</p>@if (veterinarian.Specializations.Count > 0) { <p class="mb-0"><strong>Uzmanlık:</strong> @string.Join(", ", veterinarian.Specializations)</p> }</article></div> }</div> }
+</div></section>
+
+<section class="status-section" id="iletisim"><div class="container">
+    @if (Model.Clinics.Count == 0) { <div class="status-panel"><div><h2>Klinik bilgileri</h2><p class="mb-0">Klinik iletişim ve çalışma saati bilgileri henüz tanımlanmamış.</p></div></div> }
+    else { @foreach (var clinic in Model.Clinics) { <div class="status-panel mb-4"><div><span class="status-badge"><span aria-hidden="true"></span> @clinic.Name</span><h2>Çalışma Saatlerimiz</h2>@if (clinic.WorkingHours.Count == 0) { <p>Çalışma saatleri henüz tanımlanmamış.</p> } else { <div class="table-responsive"><table class="table table-borderless mb-0"><tbody>@foreach (var hour in clinic.WorkingHours) { <tr><th>@DayName(hour.DayOfWeek)</th><td>@(hour.IsClosed ? "Kapalı" : $"{hour.StartTime.ToString("HH:mm")}–{hour.EndTime.ToString("HH:mm")}")</td></tr> }</tbody></table></div> }</div><div class="status-stage"><strong>İletişim</strong><span>@clinic.Address</span>@if (!string.IsNullOrWhiteSpace(clinic.Phone)) { <span>@clinic.Phone</span> }@if (!string.IsNullOrWhiteSpace(clinic.Email)) { <span>@clinic.Email</span> }</div></div> } }
+</div></section>

@@ -14,7 +14,7 @@ public sealed class VeterinariansApiController(ApplicationDbContext database) : 
         string? search, int? specializationId, int? serviceId,
         int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        if (page < 1 || pageSize is < 1 or > 100 || specializationId <= 0 || serviceId <= 0)
+        if (page < 1 || pageSize is < 1 or > 100 || specializationId <= 0 || serviceId <= 0 || search?.Length > 100)
             return ValidationProblem("Filtre veya sayfalama değerleri geçersiz.");
         var query = database.Veterinarians.AsNoTracking().Where(x => x.IsActive);
         if (!string.IsNullOrWhiteSpace(search)) { var term = search.Trim(); query = query.Where(x => EF.Functions.ILike(x.ApplicationUser.FirstName + " " + x.ApplicationUser.LastName, $"%{term}%")); }

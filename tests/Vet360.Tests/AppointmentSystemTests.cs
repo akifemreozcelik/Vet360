@@ -142,6 +142,44 @@ public sealed class AppointmentSystemTests(IdentityWebApplicationFactory factory
         using var admin=await LoginAdminAsync(); Assert.Equal(HttpStatusCode.BadRequest,(await admin.PostAsync("/AdminAppointments/Approve/1",new FormUrlEncodedContent([]))).StatusCode);
     }
 
+    [Fact]
+    public async Task VeterinarianCalendar_ShowsOnlyOwnAppointmentsAndWorkingHours()
+    {
+        var own = await SeedAsync();
+        var other = await SeedAsync(own.Date);
+        string veterinarianEmail;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            veterinarianEmail = await db.Users.Where(x => x.Id == own.Veterinarian.ApplicationUserId).Select(x => x.Email!).SingleAsync();
+            (await db.Pets.FindAsync(own.Pet.Id))!.Name = "Takvim Hastası";
+            (await db.Pets.FindAsync(other.Pet.Id))!.Name = "Başka Veteriner Hastası";
+            await db.SaveChangesAsync();
+            var service = scope.ServiceProvider.GetRequiredService<IAppointmentService>();
+            Assert.True((await service.CreateAsync(own.Owner.Id, own.Pet.Id, own.Service.Id, own.Veterinarian.Id, own.Date, new(10, 0))).Succeeded);
+            Assert.True((await service.CreateAsync(other.Owner.Id, other.Pet.Id, other.Service.Id, other.Veterinarian.Id, other.Date, new(11, 0))).Succeeded);
+            Assert.Contains(await service.ListAsync(new(own.Veterinarian.ApplicationUserId, RoleNames.Veterinarian)), x => x.PetName == "Takvim Hastası");
+        }
+        using var client = await LoginAsync(veterinarianEmail, Password);
+        var listResponse = await client.GetAsync("/VeterinarianAppointments");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var listHtml = WebUtility.HtmlDecode(await listResponse.Content.ReadAsStringAsync());
+        Assert.Contains("Takvim Hastası", listHtml);
+        var response = await client.GetAsync($"/VeterinarianAppointments/Calendar?week={own.Date:yyyy-MM-dd}");
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Takvim Hastası", html);
+        Assert.Contains("09:00–17:00", html);
+        Assert.DoesNotContain("Başka Veteriner Hastası", html);
+    }
+
+    [Fact]
+    public async Task VeterinarianCalendar_RequiresVeterinarianAuthentication()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/VeterinarianAppointments/Calendar")).StatusCode);
+    }
+
     private async Task<Scenario> SeedAsync(DateOnly? date=null)
     {
         using var scope=factory.Services.CreateScope(); var db=scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(); var owner=await CreateUserAsync(RoleNames.Member); var vetUser=await CreateUserAsync(RoleNames.Veterinarian);
@@ -152,5 +190,6 @@ public sealed class AppointmentSystemTests(IdentityWebApplicationFactory factory
     private async Task<ApplicationUser> CreateUserAsync(string role){using var scope=factory.Services.CreateScope();var users=scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();var email=$"stage9-{Guid.NewGuid():N}@test.local";var user=new ApplicationUser{UserName=email,Email=email,EmailConfirmed=true,FirstName="Test",LastName="User"};Assert.True((await users.CreateAsync(user,Password)).Succeeded);Assert.True((await users.AddToRoleAsync(user,role)).Succeeded);return user;}
     private async Task<Pet> AddPetAsync(string ownerId,string name){using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();var pet=new Pet{OwnerId=ownerId,Name=name,Species="Kedi",Breed="Tekir",BirthDate=new(2020,1,1),Weight=4};db.Pets.Add(pet);await db.SaveChangesAsync();return pet;}
     private async Task<HttpClient> LoginAdminAsync(){var client=factory.CreateClient(new WebApplicationFactoryClientOptions{AllowAutoRedirect=false});var get=await client.GetAsync("/Account/Login");var html=await get.Content.ReadAsStringAsync();var token=System.Text.RegularExpressions.Regex.Match(html,"name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;await client.PostAsync("/Account/Login",new FormUrlEncodedContent(new Dictionary<string,string>{{"Email",Vet360.Web.Security.DemoAdminDefaults.Email},{"Password",factory.DemoAdminPassword},{"__RequestVerificationToken",token}}));return client;}
+    private async Task<HttpClient> LoginAsync(string email,string password){var client=factory.CreateClient(new WebApplicationFactoryClientOptions{AllowAutoRedirect=false});var get=await client.GetAsync("/Account/Login");var html=await get.Content.ReadAsStringAsync();var token=System.Text.RegularExpressions.Regex.Match(html,"name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;var response=await client.PostAsync("/Account/Login",new FormUrlEncodedContent(new Dictionary<string,string>{{"Email",email},{"Password",password},{"__RequestVerificationToken",token}}));Assert.Equal(HttpStatusCode.Redirect,response.StatusCode);return client;}
     private sealed record Scenario(ApplicationUser Owner,Pet Pet,Veterinarian Veterinarian,Service Service,Clinic Clinic,DateOnly Date);
 }
