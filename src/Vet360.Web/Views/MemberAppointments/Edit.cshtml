@@ -1,0 +1,15 @@
+@model AppointmentCreateViewModel
+@{ ViewData["Title"] = "Randevuyu Düzenle"; }
+<div class="container py-5"><h1 class="h2 mb-4">Randevuyu Düzenle</h1><form method="post" class="card card-body shadow-sm"><div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="mb-3"><label asp-for="PetId" class="form-label">Evcil hayvan</label><select asp-for="PetId" class="form-select"><option value="">Seçin</option>@foreach(var x in Model.Pets){<option value="@x.Id">@x.Name</option>}</select><span asp-validation-for="PetId" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="ServiceId" class="form-label">Hizmet</label><select asp-for="ServiceId" class="form-select"><option value="">Seçin</option>@foreach(var x in Model.Services){<option value="@x.Id">@x.Name</option>}</select><span asp-validation-for="ServiceId" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="VeterinarianId" class="form-label">Veteriner</label><select asp-for="VeterinarianId" class="form-select"><option value="">Seçin</option>@foreach(var x in Model.Veterinarians){<option value="@x.Id">@x.Name</option>}</select><span asp-validation-for="VeterinarianId" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Date" class="form-label">Tarih</label><input asp-for="Date" class="form-control" /><span asp-validation-for="Date" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Time" class="form-label">Uygun saat</label><select asp-for="Time" class="form-select">@if(Model.Time.HasValue){<option value="@Model.Time.Value.ToString("HH:mm")">@Model.Time.Value.ToString("HH:mm")</option>}else{<option value="">Veteriner ve tarih seçin</option>}</select><span asp-validation-for="Time" class="text-danger"></span></div>
+<div class="d-flex gap-2"><button class="btn btn-primary">Kaydet</button><a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a></div></form></div>
+@section Scripts { <partial name="_ValidationScriptsPartial"/><script>
+const service=document.getElementById('ServiceId'),vet=document.getElementById('VeterinarianId'),date=document.getElementById('Date'),time=document.getElementById('Time');
+async function vets(){vet.innerHTML='<option value="">Seçin</option>';time.innerHTML='<option value="">Veteriner ve tarih seçin</option>';if(!service.value)return;for(const x of await (await fetch(`/MemberAppointments/Veterinarians?serviceId=${service.value}`)).json())vet.add(new Option(x.name,x.id));}
+async function slots(){time.innerHTML='<option value="">Seçin</option>';if(!service.value||!vet.value||!date.value)return;for(const x of await (await fetch(`/MemberAppointments/Slots?serviceId=${service.value}&veterinarianId=${vet.value}&date=${date.value}`)).json())time.add(new Option(x.label,x.value));}
+service.addEventListener('change',vets);vet.addEventListener('change',slots);date.addEventListener('change',slots);
+</script> }

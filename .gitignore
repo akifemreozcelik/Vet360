@@ -8,6 +8,9 @@
 **/.DS_Store
 .idea/
 
+# Local screenshot transfer archive (the extracted real images are submitted)
+/docs/screenshots.zip
+
 # User-specific files
 *.rsuser
 *.suo

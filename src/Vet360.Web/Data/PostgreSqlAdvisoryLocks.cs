@@ -21,12 +21,22 @@ public static class PostgreSqlAdvisoryLocks
         int veterinarianId,
         CancellationToken cancellationToken = default)
     {
-        var keys = new[]
-        {
-            ((long)36061 << 32) | (uint)petId,
-            ((long)36062 << 32) | (uint)veterinarianId
-        };
-        Array.Sort(keys);
+        await AcquireAppointmentsAsync(database, [(petId, veterinarianId)], cancellationToken);
+    }
+
+    public static async Task AcquireAppointmentsAsync(
+        ApplicationDbContext database,
+        IEnumerable<(int PetId, int VeterinarianId)> resources,
+        CancellationToken cancellationToken = default)
+    {
+        var keys = resources.SelectMany(resource => new[]
+            {
+                ((long)36061 << 32) | (uint)resource.PetId,
+                ((long)36062 << 32) | (uint)resource.VeterinarianId
+            })
+            .Distinct()
+            .OrderBy(key => key)
+            .ToArray();
         foreach (var key in keys)
         {
             await database.Database.ExecuteSqlInterpolatedAsync(

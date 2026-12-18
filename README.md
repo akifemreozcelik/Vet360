@@ -1,208 +1,308 @@
-# Vet360 – Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+# Vet360 — Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-**Öğrenci Numarası:** B241210372<br>
-**Adı Soyadı:** Akif Emre Özçelik<br>
-**Ders Grubu:** 1A<br>
-**GitHub:** https://github.com/akifemreozcelik/Vet360
+| Bilgi | Değer |
+|---|---|
+| Ad Soyad | Akif Emre Özçelik |
+| Öğrenci No | B241210372 |
+| Grup | 1A |
+| Proje | Vet360 |
+| GitHub | https://github.com/akifemreozcelik/Vet360 |
 
-## Proje Hakkında
+## Amaç ve kapsam
 
-Vet360, Sakarya Üniversitesi Bilgisayar Mühendisliği Bölümü 2026-2027 Güz Dönemi Web Programlama dersi kapsamında geliştirilen bir veteriner kliniği randevu ve hasta takip sistemidir.
+Vet360; klinik, hizmet, veteriner, uzmanlık, çalışma/müsaitlik saatleri, evcil hayvan, aşı, randevu ve muayene süreçlerini rol ve sahiplik kurallarıyla yöneten ASP.NET Core MVC uygulamasıdır. MVC ekranları, REST API ve MCP araçları ortak randevu servis katmanını kullanır. Üye panelinde Gemini function calling ile MCP araçlarını kullanan Türkçe AI Asistan bulunur.
 
-Projenin amacı, veteriner kliniklerinin hizmetlerini, veteriner hekimlerin çalışma saatlerini, evcil hayvanların sağlık geçmişlerini ve randevu süreçlerini merkezi bir web uygulaması üzerinden yönetmektir.
+## Teknolojiler
 
-## Planlanan ve Aşamalı Özellikler
+- ASP.NET Core MVC / .NET 10, C#
+- PostgreSQL 18, EF Core 10 Code First, Npgsql, 3 migration
+- ASP.NET Core Identity; `Admin`, `Veterinarian`, `Member`
+- LINQ, REST API, DTO, `ModelContextProtocol.AspNetCore` 2.4.1
+- Bootstrap 5, HTML5, CSS3, JavaScript, jQuery doğrulama
+- xUnit ve gerçek PostgreSQL/HTTP/MCP entegrasyon testleri
 
-- Klinik ve hizmet yönetimi (uygulandı)
-- Veteriner hekim ve uzmanlık alanı yönetimi (uygulandı)
-- Veteriner müsaitlik saatlerinin yönetimi (uygulandı)
-- Kullanıcı kayıt ve giriş işlemleri (uygulandı)
-- Üye paneli, evcil hayvan CRUD ve güvenli fotoğraf yükleme (uygulandı)
-- Yönetici evcil hayvan ve aşı kaydı yönetimi (uygulandı)
-- Üyeye özel aşı geçmişi, yaklaşan ve gecikmiş doz takibi (uygulandı)
-- Muayene geçmişi ve randevu oluşturma (sonraki aşamalar)
-- Randevu oluşturma ve onaylama
-- Hizmet süresine bağlı randevu çakışma kontrolü
-- Rol bazlı yetkilendirme
-- Admin yönetim paneli
-- İstemci ve sunucu taraflı veri doğrulama
-- LINQ tabanlı REST API (uygulandı)
-- MCP tabanlı yapay zekâ entegrasyonu
-
-## Kullanılacak Teknolojiler
-
-- ASP.NET Core MVC (.NET 10 LTS)
-- C#
-- PostgreSQL
-- Entity Framework Core (Code First ve Migration)
-- ASP.NET Core Identity
-- LINQ
-- REST API
-- ModelContextProtocol.AspNetCore
-- Bootstrap 5
-- HTML5
-- CSS3
-- JavaScript
-- jQuery
-
-## Kullanıcı Rolleri
-
-### Admin
-
-Klinik, hizmet, veteriner ve randevu yönetimi ile raporlama işlemlerini gerçekleştirir.
-
-### Veteriner
-
-Yalnızca kendi profilini, uzmanlıklarını, hizmetlerini ve haftalık müsaitliklerini görüntüler. Yönetici tarafından pasife alınan veteriner panel erişimini kaybeder.
-
-### Üye (Hayvan Sahibi)
-
-Evcil hayvanlarını kaydedebilir, randevu oluşturabilir ve hayvanlarının sağlık geçmişini takip edebilir.
-
-## MCP Entegrasyonu
-
-Uygulama `/mcp` adresinde kimliği doğrulanmış, stateless Streamable HTTP MCP sunucusu sağlar. Mevcut MCP araçları:
-
-- `uygun_saatler`
-- `asi_takvimi`
-- `randevu_olustur`
-
-MVC, REST API ve MCP araçları ortak servis katmanını kullanır. Kısa ömürlü üye tokenı, rol/sahiplik sınırları ve MCP Inspector bağlantısı için [MCP belgesine](docs/MCP.md) bakın.
-
-## AI Asistan
-
-Üye panelindeki AI Asistan, yapılandırılabilir Gemini Flash modeli ve mevcut MCP araçlarıyla Türkçe klinik işlem desteği sağlar. Randevu yazma işlemi süreli, kullanıcıya bağlı ve tek kullanımlık açık onay gerektirir. API anahtarı yalnız backend User Secrets/ortam değişkeninde tutulur; anahtar yokken diğer uygulama işlevleri normal çalışır. Kurulum, mimari ve güvenlik ayrıntıları için [AI Asistan belgesine](docs/AI_ASSISTANT.md) bakın.
-
-## Proje Durumu
-
-- Proje planlaması tamamlandı.
-- GitHub deposu ve başlangıç dokümantasyonu hazırlandı.
-- .NET 10 SDK sürümü proje düzeyinde sabitlendi.
-- ASP.NET Core MVC çözümü, klasör mimarisi ve Türkçe başlangıç arayüzü hazırlandı.
-- Aşama 3 kapsamında veri modeli entity'leri, ilişkileri, temel doğrulamaları ve birim testleri eklendi.
-- Veri modeli ayrıntıları için [docs/DATABASE_MODEL.md](docs/DATABASE_MODEL.md) belgesine bakın.
-- Aşama 4 kapsamında EF Core `ApplicationDbContext`, PostgreSQL yapılandırması ve `InitialCreate` migration'ı eklendi.
-- `vet360_db` ve `vet360_test_db` veritabanlarına migration uygulandı; gerçek PostgreSQL entegrasyon testleri eklendi.
-- Aşama 5 kapsamında ASP.NET Core Identity, `Admin`, `Veterinarian` ve `Member` rolleri, üyelik/giriş/çıkış sayfaları ve role-gated paneller eklendi.
-- Kayıt olan kullanıcılar yalnızca `Member` rolü alır. Yönetici rolü yalnızca Development ortamında, açıkça etkinleştirilmiş demo hesap kurulumu ile atanır.
-- Parola politikası, başarısız giriş kilitlemesi, güvenli oturum çerezi ayarları ve POST/antiforgery korumalı çıkış etkinleştirildi.
-- Klinik ve hizmet yönetimi Aşama 6'da tamamlandı; veteriner yönetimi ve veterinerin kişisel paneli Aşama 7'de uygulandı.
-- Aşama 6 kapsamında Admin dashboard; tek klinik yönetimi; haftalık çalışma saatleri; hizmet listeleme, arama, filtreleme, ekleme, güncelleme, detay, pasife alma ve silme işlemleri kullanıma alındı.
-- Dashboard gerçek `Clinic`, `Service`, `Veterinarian`, `Pet` ve `Appointment` kayıt sayımlarını LINQ ile gösterir.
-- Çalışma günleri `(ClinicId, DayOfWeek)` benzersizliğiyle korunur. Hizmet ücretleri Türkçe virgüllü girişle doğru `decimal`/PostgreSQL `numeric(10,2)` değerine çevrilir.
-- Randevu geçmişi olan bir hizmet silinemez; geçmiş veriler korunur ve kullanıcı pasife alma seçeneğini kullanabilir.
-- Aşama 7 kapsamında Admin veteriner hesabı/profili oluşturabilir, güncelleyebilir, listeleyebilir ve güvenli koşullarda silebilir; uzmanlık alanlarını yönetip veterinerlere uzmanlık ve hizmet atayabilir.
-- Veterinerlerin haftalık müsaitlik aralıkları klinik çalışma saatleri içinde doğrulanır, çakışmaları engellenir ve klinik saatleri mevcut aralıkları geçersiz kılacak şekilde daraltılamaz.
-- Pasif veya etkin profili bulunmayan veterinerlerin eski oturumlarında veteriner rolü her istekte doğrulanır. Veteriner paneli sadece oturum sahibinin salt-okunur profil, uzmanlık, hizmet ve müsaitlik bilgilerini gösterir.
-- Aşama 7 mevcut veritabanı şemasını değiştirmez; yeni migration gerekmedi. Uygulama ve test veritabanları PostgreSQL olarak kalır.
-- Randevu oluşturma, çakışma kontrolü ve sağlık takibi iş akışları henüz geliştirilmedi.
-- Aşama 8 kapsamında üye paneli; sahiplik kapsamlı evcil hayvan listeleme, ekleme, düzenleme ve silme; özel fotoğraf saklama; yönetici hayvan/aşı yönetimi ve üyeye özel aşı durumu ekranları tamamlandı.
-- Aşama 9 kapsamında ortak randevu servis katmanı; üye randevu talebi ve uygun saat seçimi; veteriner onay/ret ve atomik muayene kaydı; yönetici filtreleme ve durum yönetimi eklendi. Çakışmalar veteriner ve evcil hayvan için PostgreSQL transaction/advisory lock ile engellenir; saatler UTC saklanıp İstanbul saatinde gösterilir.
-- Aşama 10 kapsamında kimliği doğrulanmış hizmet, veteriner, uygun saat ve rol/sahiplik kapsamlı randevu REST API uçları tamamlandı. Randevu yazma ucu antiforgery ile korunur; fiyat, süre ve durum sunucuda belirlenir. Ayrıntılı sözleşme için [docs/API.md](docs/API.md) belgesine bakın.
-- Fotoğraflar içerik doğrulamasından geçirilir, 5 MB ve 16 megapiksel sınırlarına tabidir, rastgele dosya adıyla web root dışında saklanır ve yalnız yetkili yönetici veya hayvan sahibi tarafından görüntülenir.
-- `20261208144821_AddPetPhotoFileNameAndStrictNextDose` migration'ı `vet360_db` ve `vet360_test_db` veritabanlarında uygulanmıştır. Migration yalnız nullable `Pets.PhotoFileName` kolonunu ekler ve sonraki doz tarihinin uygulama tarihinden sonra olmasını zorunlu kılar.
-- Aşama 10 sonrasında toplam 197 otomatik test bulunur; 186 mevcut test korunmuş, 11 REST API entegrasyon testi eklenmiştir. Gerçek PostgreSQL ve ASP.NET Core HTTP testleri üyelik, sahiplik, fotoğraf, yönetici işlemleri, sağlık geçmişi, randevu, API yetkilendirmesi ve test-veritabanı izolasyonunu kapsar.
-- Uygulama geliştirme süreci devam etmektedir.
-
-Geliştirme süreci boyunca kaynak kodlar, veritabanı modeli, API dokümantasyonu, MCP araçları ve uygulama ekran görüntüleri bu depo üzerinden paylaşılacaktır.
-
-## Proje Klasör Yapısı
+## Mimari
 
 ```text
-Vet360/
-├── docs/                       # Proje belgeleri
-│   └── DATABASE_MODEL.md       # Veri modeli, migration ve şema
-├── src/
-│   └── Vet360.Web/             # ASP.NET Core MVC uygulaması
-│       ├── Authorization/      # Rol adları
-│       ├── Controllers/
-│       ├── Data/
-│       │   ├── ApplicationDbContext.cs
-│       │   └── Migrations/
-│       ├── DTOs/               # REST API veri aktarım modelleri
-│       ├── Models/
-│       │   ├── Entities/       # Veri modeli entity'leri
-│       │   ├── Enums/
-│       │   └── ViewModels/     # Hesap ve yönetim formları
-│       ├── Security/           # Identity seed ve hesap güvenliği
-│       ├── Services/           # Fotoğraf depolama, yaş ve aşı takvimi yardımcıları
-│       ├── Views/
-│       └── wwwroot/
-├── tests/
-│   └── Vet360.Tests/           # Model ve PostgreSQL/Identity entegrasyon testleri
-├── global.json                 # .NET SDK sürüm sabitlemesi
-└── Vet360.sln                  # Solution dosyası
+Browser / API client / MCP client
+        │
+Controllers + MVC Views + REST DTOs + /mcp
+        │
+IAppointmentService + AI/MCP istemci servisleri
+        │
+EF Core ApplicationDbContext + ASP.NET Core Identity
+        │
+PostgreSQL
 ```
 
-## Geliştirme Ortamı Gereksinimleri
+`AppointmentService`; uygun saat, sahiplik, rol, durum geçişi, çakışma, transaction ve PostgreSQL advisory lock kurallarının ortak kaynağıdır. AI sohbeti ve süreli randevu onayı bellekte tutulur; kalıcı sohbet tablosu yoktur.
 
-- .NET SDK 10.0.404
-- Git
-- ASP.NET Core 10 çalışma zamanı
-- PostgreSQL 18
+## Roller ve yetkiler
 
-Entity Framework Core 10.0.16, Npgsql 10.0.4, SkiaSharp/native assets 4.159.0 ve `dotnet-ef` 10.0.16 sürümleri proje dosyaları ve `dotnet-tools.json` içinde sabitlenmiştir. SkiaSharp, yüklenen JPEG/PNG/WebP fotoğraflarının içeriğini doğrulamak için kullanılır.
+- **Admin:** Klinik/çalışma saati, hizmet, veteriner, uzmanlık, hayvan, aşı ve tüm randevuları yönetir.
+- **Veteriner:** Yalnız aktif kendi profili ve kendi randevularını görür; onay/ret ve zamanı gelen muayene kaydını yapar.
+- **Üye:** Yalnız kendi hayvanlarını, aşılarını ve randevularını yönetir; AI Asistan ve MCP araçları üye sahipliğiyle sınırlandırılır.
 
-## PostgreSQL ve User Secrets
+## Gereksinim kaynak denetimi
 
-Uygulama ve entegrasyon testleri ayrı PostgreSQL rolleri ve User Secrets bağlantıları kullanır:
+| Gereksinim | Durum / kaynak |
+|---|---|
+| MVC .NET 10, C#, PostgreSQL | `Vet360.Web.csproj`, `Program.cs` |
+| EF Code First ve migration | `Data/ApplicationDbContext.cs`, `Data/Migrations/` |
+| LINQ | Controller ve servis sorguları |
+| Identity ve üç rol | `Program.cs`, `Security/IdentitySeeder.cs`, `Authorization/RoleNames.cs` |
+| Klinik, saat, hizmet, ücret/süre CRUD | `AdminController`, `ServicesController` |
+| Veteriner, uzmanlık ve müsaitlik | `AdminVeterinariansController`, `AdminSpecializationsController` |
+| Hayvan, fotoğraf ve aşı yönetimi | `PetsController`, `AdminPetsController`, `AdminVaccinationRecordsController` |
+| Randevu CRUD, çakışma, onay/ret, muayene | `AppointmentService` ve randevu controller/view'ları |
+| REST API, DTO, LINQ filtreleri | `Controllers/Api`, `DTOs/ApiDtos.cs`, [API belgesi](docs/API.md) |
+| MCP paketi, 3 araç ve yazma aracı | `Vet360.Web.csproj`, `Mcp/Vet360McpTools.cs`, [MCP belgesi](docs/MCP.md) |
+| Ortak servis katmanı | `IAppointmentService`, `AppointmentService` |
+| Bootstrap 5 / istemci doğrulama | `_Layout.cshtml`, `_ValidationScriptsPartial.cshtml` |
+| Rol, IDOR ve sahiplik | `[Authorize]`, sahiplik kapsamlı sorgular ve testler |
+| GitHub düzeni | İlk commit README içerir; 12 farklı günde düzenli commit bulunmaktadır |
 
-- `vet360_app`, `vet360_db` uygulama veritabanına bağlanır.
-- `vet360_test_runner`, yalnızca `vet360_test_db` test veritabanına bağlanır. Superuser, veritabanı oluşturma veya rol oluşturma yetkisi yoktur; `vet360_db` bağlantısı PostgreSQL seviyesinde reddedilir.
+Bu tablo, 2026-2027 Güz Dönemi Web Programlama dersi orijinal proje ödev belgesiyle karşılaştırılmıştır.
 
-Test rolünü PostgreSQL yöneticisiyle yalnızca `vet360_test_db` için oluşturup gerekli şema, tablo ve sequence izinlerini bu veritabanıyla sınırlayın. `vet360_db` için test rolüne `CONNECT` veya tablo yazma izni vermeyin; `PUBLIC` erişimini de denetleyin. Gizli bağlantı bilgilerini kaynak dosyalara yazmayın; her projeye Secret Manager ile ekleyin:
+## Kurulum ve çalıştırma
 
-```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vet360_db;Username=vet360_app;Password=<yerel-parolaniz>" --project src/Vet360.Web
-dotnet user-secrets set "ConnectionStrings:TestConnection" "Host=localhost;Port=5432;Database=vet360_test_db;Username=vet360_test_runner;Password=<test-parolaniz>" --project tests/Vet360.Tests
-```
-
-`<yerel-parolaniz>` ve `<test-parolaniz>` yer tutucularını ilgili rollerin ayrı yerel parolalarıyla değiştirin. Gerçek parola veya connection string'i Git'e eklemeyin ve paylaşmayın.
-
-Development demo yöneticisi ayrıca yalnızca uygulamanın User Secrets deposunda yapılandırılır:
-
-```bash
-dotnet user-secrets set "DemoAdmin:Enabled" "true" --project src/Vet360.Web
-dotnet user-secrets set "DemoAdmin:Password" "<yerel-demo-parolaniz>" --project src/Vet360.Web
-```
-
-Demo yönetici e-posta adresi `b241210372@sakarya.edu.tr` değeridir. Demo parolası kaynak kodda veya belgelerde tutulmaz. Kısa demo parola istisnası yalnızca Development ortamında, bu hesap ve açık yapılandırma için geçerlidir; üretimde demo kurulumu etkinleştirilirse uygulama başlatılmaz. Normal üyelik parolaları güçlü parola politikasına tabidir.
-
-## Migration ve Yerel Çalıştırma
-
-Proje kökünde EF Core aracını geri yükleyip migration'ı uygulayın:
-
-```bash
-dotnet tool restore
-dotnet tool run dotnet-ef database update --project src/Vet360.Web --startup-project src/Vet360.Web
-```
-
-Test veritabanına migration uygularken `vet360_test_runner` bağlantısını yalnızca geçici ortam değişkeni olarak verin; uygulamanın `DefaultConnection` User Secret'ını değiştirmeyin veya parolayı komut satırı argümanı olarak geçmeyin:
-
-```bash
-printf "Test veritabanı bağlantısı (gizli): "
-read -r -s VET360_TEST_DB_CONNECTION
-printf "\n"
-ConnectionStrings__DefaultConnection="$VET360_TEST_DB_CONNECTION" dotnet tool run dotnet-ef database update --project src/Vet360.Web --startup-project src/Vet360.Web
-unset VET360_TEST_DB_CONNECTION
-```
-
-Bağımlılıkları geri yüklemek ve uygulamayı HTTP profiliyle başlatmak için:
+Gereksinimler: .NET SDK `10.0.404`, PostgreSQL 18 ve Git.
 
 ```bash
 dotnet restore
-dotnet build --no-restore
+dotnet tool restore
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=vet360_db;Username=vet360_app;Password=<uygulama-parolası>" --project src/Vet360.Web
+dotnet tool run dotnet-ef database update --project src/Vet360.Web --startup-project src/Vet360.Web
 dotnet run --project src/Vet360.Web --launch-profile http
 ```
 
-Uygulama `http://localhost:5072` adresinde açılır. Durdurmak için `Ctrl+C` kullanın.
+Yerel adres: `http://localhost:5072`. Gerçek parola veya bağlantı dizesini kaynak koduna eklemeyin.
 
-## Testler
+### Development admin
+
+```bash
+dotnet user-secrets set "DemoAdmin:Enabled" "true" --project src/Vet360.Web
+dotnet user-secrets set "DemoAdmin:Password" "sau" --project src/Vet360.Web
+```
+
+- E-posta: `b241210372@sakarya.edu.tr`
+- Parola: `sau` (ödev belgesinin zorunlu Development hesabı)
+
+Demo admin Production ortamında etkinleştirilemez; parola README veya Git geçmişinde tutulmaz.
+
+## Veritabanı ve ER diyagramı
+
+Detaylı model: [docs/DATABASE_MODEL.md](docs/DATABASE_MODEL.md).
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o{ AspNetUserRoles : has
+    AspNetRoles ||--o{ AspNetUserRoles : has
+    AspNetUsers ||--o{ AspNetUserClaims : has
+    AspNetUsers ||--o{ AspNetUserLogins : has
+    AspNetUsers ||--o{ AspNetUserTokens : has
+    AspNetRoles ||--o{ AspNetRoleClaims : has
+    AspNetUsers ||--o| Veterinarians : profile
+    AspNetUsers ||--o{ Pets : owns
+    Clinics ||--o{ ClinicWorkingHours : has
+    Clinics ||--o{ Services : offers
+    Clinics ||--o{ Veterinarians : employs
+    Veterinarians ||--o{ VeterinarianAvailabilities : has
+    Veterinarians ||--o{ VeterinarianSpecializations : maps
+    Specializations ||--o{ VeterinarianSpecializations : maps
+    Veterinarians ||--o{ VeterinarianServices : maps
+    Services ||--o{ VeterinarianServices : maps
+    Pets ||--o{ VaccinationRecords : has
+    Veterinarians ||--o{ VaccinationRecords : applies
+    Pets ||--o{ Appointments : has
+    Veterinarians ||--o{ Appointments : attends
+    Services ||--o{ Appointments : snapshots
+    Appointments ||--o| ExaminationNotes : has
+
+    Clinics { int Id PK }
+    ClinicWorkingHours { int Id PK int ClinicId FK }
+    Services { int Id PK int ClinicId FK }
+    Veterinarians { int Id PK int ClinicId FK string ApplicationUserId FK }
+    Specializations { int Id PK }
+    VeterinarianSpecializations { int VeterinarianId PK, FK int SpecializationId PK, FK }
+    VeterinarianServices { int VeterinarianId PK, FK int ServiceId PK, FK }
+    VeterinarianAvailabilities { int Id PK int VeterinarianId FK }
+    Pets { int Id PK string OwnerId FK }
+    VaccinationRecords { int Id PK int PetId FK int VeterinarianId FK }
+    Appointments { int Id PK int PetId FK int VeterinarianId FK int ServiceId FK }
+    ExaminationNotes { int Id PK int AppointmentId FK_UK }
+```
+
+## REST API
+
+Tüm uçlar kimlik doğrulaması gerektirir; randevu yazma ucu antiforgery korumalıdır.
+
+```http
+GET /api/services?search=muayene&minPrice=100&page=1&pageSize=20
+GET /api/veterinarians?serviceId=1
+GET /api/appointments/availability?veterinarianId=1&serviceId=1&date=2026-12-15
+GET /api/appointments?status=Pending&page=1&pageSize=20
+```
+
+DTO ve POST örnekleri: [docs/API.md](docs/API.md).
+İçe aktarılabilir collection: [docs/postman/Vet360.postman_collection.json](docs/postman/Vet360.postman_collection.json).
+
+### Postman ile kesin doğrulama
+
+1. Postman'da cookie jar açıkken `GET http://localhost:5072/Account/Login` gönderin.
+2. HTML içindeki `__RequestVerificationToken` değerini alın. Aynı adrese `POST` ve `application/x-www-form-urlencoded` gövdeyle `Email`, `Password`, `RememberMe=false`, `__RequestVerificationToken` gönderin. `302` ve `Vet360.Identity` cookie'sini doğrulayın.
+3. `GET http://localhost:5072/api/services?search=muayene&page=1&pageSize=20` çağrısında `200` ve yalnız DTO alanlarını doğrulayın.
+4. `GET http://localhost:5072/api/veterinarians?serviceId=<gerçek-hizmet-id>` çağrısında `200`; ardından `GET /api/appointments/availability?veterinarianId=<id>&serviceId=<id>&date=<yyyy-MM-dd>` çağrısında uygun saatleri doğrulayın.
+5. Üye oturumunda `GET /MemberAppointments/Create` yanıtındaki yeni antiforgery değerini alın. `POST /api/appointments` isteğinde `Content-Type: application/json`, `RequestVerificationToken: <değer>` başlığı ve aşağıdaki gövdeyi gönderin. Başarıda `201` ve `Location`; çakışmada `409`; başka üyeye ait `petId` için `404` bekleyin.
+
+```json
+{
+  "petId": 1,
+  "serviceId": 2,
+  "veterinarianId": 3,
+  "startDateTime": "2026-12-18T10:00:00+03:00"
+}
+```
+
+## MCP
+
+Stateless Streamable HTTP adresi `/mcp`'dir. Üye bearer tokenı antiforgery korumalı `POST /mcp-token` ile alınır ve 15 dakika geçerlidir.
+
+- `uygun_saatler` — okuma
+- `asi_takvimi` — sahiplik kapsamlı okuma
+- `randevu_olustur` — `Pending` randevu yazma
+
+Inspector bağlantısı: [docs/MCP.md](docs/MCP.md).
+
+### MCP Inspector ile kesin doğrulama
+
+1. Üye oturumuyla `/MemberAppointments/Create` sayfasından antiforgery tokenını alın; `POST /mcp-token` çağrısında `RequestVerificationToken` başlığıyla 15 dakikalık token üretin.
+2. `npx @modelcontextprotocol/inspector` çalıştırın. Transport `Streamable HTTP`, URL `http://localhost:5072/mcp`, header `Authorization: Bearer <token>` olmalıdır.
+3. `tools/list` sonucunda `uygun_saatler`, `asi_takvimi`, `randevu_olustur` araçlarını doğrulayın.
+4. Önce kendi gerçek kimliklerinizle `asi_takvimi` ve `uygun_saatler` çağırın. Başka üyenin `petId` değeriyle sahiplik reddini doğrulayın.
+5. `randevu_olustur` aracını gerçek `petId`, `serviceId`, `veterinarianId` ve `2026-12-18T10:00:00+03:00` biçimli saatle çağırın. İlk çağrıda `Pending`, aynı saatte ikinci çağrıda çakışma hatası bekleyin. Süresi dolmuş token ile `/mcp` çağrısı `401` vermelidir.
+
+## Gemini AI Asistan
+
+```bash
+dotnet user-secrets set "Gemini:ApiKey" "<anahtar>" --project src/Vet360.Web
+dotnet user-secrets set "Gemini:Model" "gemini-3.5-flash-lite" --project src/Vet360.Web
+```
+
+Anahtar yalnız backend `x-goog-api-key` header'ında kullanılır. Anahtar yoksa diğer modüller çalışır ve asistan uyarı gösterir. Yazma işlemi kullanıcıya bağlı, 5 dakika süreli, tek kullanımlık açık onay gerektirir. Ayrıntı: [docs/AI_ASSISTANT.md](docs/AI_ASSISTANT.md).
+
+## Güvenlik
+
+- Identity parola/kilitleme politikası, güvenli cookie ve security-stamp doğrulaması
+- Rol tabanlı authorization, sahiplik kapsamı ve IDOR testleri
+- POST antiforgery; Razor encoding ve DOM `textContent` ile XSS koruması
+- EF parametreli LINQ sorguları; filtre ve model doğrulaması
+- Fotoğrafta 5 MB/16 MP sınırı, gerçek içerik decode'u ve web-root dışı saklama
+- Randevuda transaction, advisory lock ve veteriner/hayvan çakışma kontrolü
+- Kısa ömürlü, security-stamp bağlı MCP tokenı
+- AI araç allowlist'i, sınırlı geçmiş/döngü, kullanıcı rate limit'i ve tek kullanımlık onay
+- Güvenlik response header'ları; Development/Production demo ayrımı
+
+## Otomatik testler
 
 ```bash
 dotnet test
 ```
 
-Test projesi `TestConnection` User Secret'ını ve `vet360_test_runner` rolünü kullanır; bağlantı dizesindeki veritabanı ve rol ile gerçek `current_database()` sonucu doğrulanmadan test işlemi başlatılmaz. PostgreSQL ayrıca test rolünün `vet360_db` veritabanına bağlanmasını engeller. Identity HTTP test sunucusu da yalnızca test bağlantısını kullanır. Testleri çalıştırmadan önce test veritabanına migration uygulanmış ve Development demo yöneticisi ayarları User Secrets içinde yapılandırılmış olmalıdır.
+Son doğrulama: **230/230 başarılı, 0 atlanan**. Testler yalnız `vet360_test_db / vet360_test_runner` ile çalışır; test rolünün `vet360_db` erişimi reddedilir. Gemini testleri sahte HTTP yanıtları kullanır; canlı Gemini testi yapılmamıştır.
 
-Test paketi 224 otomatik test içerir; 197 MVC/REST testine ek olarak 7 gerçek MCP protokol testi ve 20 anahtarsız Gemini/asistan güvenlik/regresyon testi bulunur. Testler yalnızca `vet360_test_db` üzerinde çalışır.
+## Ekran görüntüleri
+
+### 01 — Ana sayfa
+<img src="docs/screenshots/01-ana-sayfa.png" alt="Vet360 ana sayfa" width="800">
+
+### 02 — Giriş ekranı
+<img src="docs/screenshots/02-giris-ekrani.png" alt="Giriş ekranı" width="800">
+
+### 03 — Üye kayıt ekranı
+<img src="docs/screenshots/03-uye-kayit.png" alt="Üye kayıt ekranı" width="800">
+
+### 04 — Admin paneli
+<img src="docs/screenshots/04-admin-paneli.png" alt="Admin paneli" width="800">
+
+### 05 — Hizmet paneli
+<img src="docs/screenshots/05-hizmet-paneli.png" alt="Hizmet paneli" width="800">
+
+### 06 — Veteriner yönetimi
+<img src="docs/screenshots/06-veteriner-yonetimi.png" alt="Veteriner yönetimi" width="800">
+
+### 07 — Uzmanlık alanları
+<img src="docs/screenshots/07-uzmanlik-alanlari.png" alt="Uzmanlık alanları" width="800">
+
+### 08 — Klinik bilgileri
+<img src="docs/screenshots/08-klinik-bilgileri.png" alt="Klinik bilgileri" width="800">
+
+### 09 — Çalışma saatleri
+<img src="docs/screenshots/09-calisma-saatleri.png" alt="Çalışma saatleri" width="800">
+
+### 10 — Evcil hayvan yönetimi
+<img src="docs/screenshots/10-evcil-hayvan-yonetimi.png" alt="Evcil hayvan yönetimi" width="800">
+
+### 11 — Aşı yönetimi
+<img src="docs/screenshots/11-asi-yonetimi.png" alt="Aşı yönetimi" width="800">
+
+### 12 — Randevu yönetimi
+<img src="docs/screenshots/12-randevu-yonetimi.png" alt="Randevu yönetimi" width="800">
+
+### 13 — Veteriner paneli
+<img src="docs/screenshots/13-veteriner-paneli.png" alt="Veteriner paneli" width="800">
+
+### 14 — Veteriner takvimi
+<img src="docs/screenshots/14-veteriner-takvimi.png" alt="Veteriner takvimi" width="800">
+
+### 15 — Veteriner randevuları
+<img src="docs/screenshots/15-veteriner-randevulari.png" alt="Veteriner randevuları" width="800">
+
+### 16 — Randevu detayı
+<img src="docs/screenshots/16-randevu-detayi.png" alt="Randevu detayı" width="800">
+
+### 17 — Muayene kaydı
+<img src="docs/screenshots/17-muayene-kaydi.png" alt="Muayene kaydı" width="800">
+
+### 18 — Üye paneli
+<img src="docs/screenshots/18-uye-paneli.png" alt="Üye paneli" width="800">
+
+### 19 — Evcil hayvanlarım
+<img src="docs/screenshots/19-evcil-hayvanlarim.png" alt="Evcil hayvanlarım" width="800">
+
+### 20 — Evcil hayvan detayı
+<img src="docs/screenshots/20-evcil-hayvan-detayi.png" alt="Evcil hayvan detayı" width="800">
+
+### 21 — Aşı takvimi
+<img src="docs/screenshots/21-asi-takvimi.png" alt="Aşı takvimi" width="800">
+
+### 22 — Randevu oluşturma
+<img src="docs/screenshots/22-randevu-olusturma.png" alt="Randevu oluşturma" width="800">
+
+### 23 — Randevularım
+<img src="docs/screenshots/23-randevularim.png" alt="Randevularım" width="800">
+
+### 24 — Yapay zekâ asistanı
+<img src="docs/screenshots/24-yapay-zeka-asistani.png" alt="Yapay zekâ asistanı" width="800">
+
+### 25 — Yapay zekâ randevu onayı
+<img src="docs/screenshots/25-yapay-zeka-randevu-onayi.png" alt="Yapay zekâ randevu onayı" width="800">
+
+### 26 — API hizmet sorgulama
+<img src="docs/screenshots/26-api-hizmet-sorgulama.png" alt="API hizmet sorgulama" width="800">
+
+### 27 — API veteriner filtreleme
+<img src="docs/screenshots/27-api-veteriner-filtreleme.png" alt="API veteriner filtreleme" width="800">
+
+MCP Inspector için planlanan son dört gerçek ekran görüntüsü henüz mevcut değildir; sahte kanıt eklenmemiştir.
+
+## Bilinen sınırlamalar ve teslim durumu
+
+- Gemini canlı bağlantı testi yapılmadı.
+- MCP Inspector, Postman ve rol bazlı uçtan uca manuel testler henüz uygulanmadı.
+- Son dört MCP Inspector ekran görüntüsü eksiktir.
+- Sohbet/onaylar process belleğindedir; yeniden başlatmada silinir.
+- Mevcut 27 gerçek ekran görüntüsü README'ye eklenmiştir.
+- Bu son uygunluk denetimindeki randevu CRUD ve dokümantasyon değişiklikleri henüz commit/push edilmemiştir.
+
+Manuel teslim kontrolü: [docs/MANUAL_TEST_CHECKLIST.md](docs/MANUAL_TEST_CHECKLIST.md).

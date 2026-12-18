@@ -65,4 +65,4 @@ Başarılı yanıt `201 Created`, `Location` başlığı ve `AppointmentDetailDt
 
 ## Doğrulama
 
-API entegrasyon paketi anonim erişim, rol/sahiplik kapsamı, pasif veteriner, filtreleme, sayfalama, DTO veri sızıntısı, antiforgery, sunucu taraflı fiyat/süre/durum ve çakışma senaryolarını kapsayan 11 test içerir. Aşama 10 toplamı 197 testtir (186 mevcut + 11 API).
+API entegrasyon paketi anonim erişim, rol/sahiplik kapsamı, pasif veteriner, filtreleme, sayfalama, DTO veri sızıntısı, antiforgery, sunucu taraflı fiyat/süre/durum ve çakışma senaryolarını kapsar. Güncel toplam otomatik test sonucu README'de yer alır.

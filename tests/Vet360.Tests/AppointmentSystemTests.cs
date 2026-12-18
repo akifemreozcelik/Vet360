@@ -98,6 +98,37 @@ public sealed class AppointmentSystemTests(IdentityWebApplicationFactory factory
     }
 
     [Fact]
+    public async Task Update_AllowsOnlyOwnerOfPendingAppointmentAndRefreshesSnapshot()
+    {
+        var s = await SeedAsync(); var otherOwner = await CreateUserAsync(RoleNames.Member);
+        using var scope = factory.Services.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<IAppointmentService>();
+        var created = await service.CreateAsync(s.Owner.Id, s.Pet.Id, s.Service.Id, s.Veterinarian.Id, s.Date, new(10, 0));
+        Assert.False((await service.UpdateAsync(new(otherOwner.Id, RoleNames.Member), created.AppointmentId!.Value,
+            s.Pet.Id, s.Service.Id, s.Veterinarian.Id, s.Date, new(10, 30))).Succeeded);
+        Assert.True((await service.UpdateAsync(new(s.Owner.Id, RoleNames.Member), created.AppointmentId.Value,
+            s.Pet.Id, s.Service.Id, s.Veterinarian.Id, s.Date, new(10, 30))).Succeeded);
+        var updated = await service.GetAsync(new(s.Owner.Id, RoleNames.Member), created.AppointmentId.Value);
+        var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(updated!.StartUtc, "Europe/Istanbul");
+        Assert.Equal(new TimeOnly(10, 30), TimeOnly.FromDateTime(local.DateTime));
+        Assert.Equal(AppointmentStatus.Pending, updated.Status);
+    }
+
+    [Fact]
+    public async Task Delete_EnforcesOwnershipAndPreservesApprovedRecords()
+    {
+        var s = await SeedAsync(); var otherOwner = await CreateUserAsync(RoleNames.Member);
+        using var scope = factory.Services.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<IAppointmentService>();
+        var first = await service.CreateAsync(s.Owner.Id, s.Pet.Id, s.Service.Id, s.Veterinarian.Id, s.Date, new(11, 0));
+        Assert.False((await service.DeleteAsync(new(otherOwner.Id, RoleNames.Member), first.AppointmentId!.Value)).Succeeded);
+        Assert.True((await service.DeleteAsync(new(s.Owner.Id, RoleNames.Member), first.AppointmentId.Value)).Succeeded);
+        Assert.Null(await service.GetAsync(new(s.Owner.Id, RoleNames.Member), first.AppointmentId.Value));
+        var second = await service.CreateAsync(s.Owner.Id, s.Pet.Id, s.Service.Id, s.Veterinarian.Id, s.Date, new(11, 30));
+        Assert.True((await service.ChangeStatusAsync(new(s.Veterinarian.ApplicationUserId, RoleNames.Veterinarian), second.AppointmentId!.Value, AppointmentStatus.Approved)).Succeeded);
+        Assert.False((await service.DeleteAsync(new("admin", RoleNames.Admin), second.AppointmentId.Value)).Succeeded);
+        Assert.NotNull(await service.GetAsync(new("admin", RoleNames.Admin), second.AppointmentId.Value));
+    }
+
+    [Fact]
     public async Task Details_EnforceMemberAndVeterinarianOwnership()
     {
         var s = await SeedAsync(); var otherOwner = await CreateUserAsync(RoleNames.Member); var otherVet = await CreateUserAsync(RoleNames.Veterinarian); using var scope = factory.Services.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<IAppointmentService>(); var created = await service.CreateAsync(s.Owner.Id, s.Pet.Id, s.Service.Id, s.Veterinarian.Id, s.Date, new(14, 0));

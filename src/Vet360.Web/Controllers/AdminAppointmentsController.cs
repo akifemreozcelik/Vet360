@@ -23,6 +23,9 @@ public sealed class AdminAppointmentsController(IAppointmentService appointments
     [HttpPost, ValidateAntiForgeryToken] public Task<IActionResult> Approve(int id) => Change(id, AppointmentStatus.Approved, "Randevu onaylandı.");
     [HttpPost, ValidateAntiForgeryToken] public Task<IActionResult> Reject(int id) => Change(id, AppointmentStatus.Rejected, "Randevu reddedildi.");
     [HttpPost, ValidateAntiForgeryToken] public Task<IActionResult> Cancel(int id) => Change(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.");
+    [HttpGet] public async Task<IActionResult> Delete(int id) { var item = await appointments.GetAsync(Actor(), id); return item is null ? NotFound() : View(item); }
+    [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(int id) { var result = await appointments.DeleteAsync(Actor(), id); TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? "Randevu silindi." : result.Error; return result.Succeeded ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id }); }
     private async Task<IActionResult> Change(int id, AppointmentStatus status, string success) { var result = await appointments.ChangeStatusAsync(Actor(), id, status); TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? success : result.Error; return RedirectToAction(nameof(Details), new { id }); }
     private AppointmentActor Actor() => new(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException(), RoleNames.Admin);
 }

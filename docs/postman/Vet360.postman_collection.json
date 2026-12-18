@@ -1,0 +1,68 @@
+{
+  "info": {
+    "name": "Vet360 REST API",
+    "description": "Vet360 Identity cookie, LINQ filtreleri, DTO ve HTTP durum kodu kontrolleri. password değişkenini yalnız yerel Postman ortamında doldurun.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5072" },
+    { "key": "email", "value": "b241210372@sakarya.edu.tr" },
+    { "key": "password", "value": "" },
+    { "key": "loginCsrf", "value": "" },
+    { "key": "serviceId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01 Login formu ve CSRF",
+      "request": { "method": "GET", "url": "{{baseUrl}}/Account/Login" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Login formu 200', () => pm.response.to.have.status(200));",
+        "const match = pm.response.text().match(/name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"/);",
+        "pm.expect(match, 'antiforgery token').to.not.equal(null);",
+        "pm.collectionVariables.set('loginCsrf', match[1]);"
+      ] } }]
+    },
+    {
+      "name": "02 Identity login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "Email", "value": "{{email}}" },
+          { "key": "Password", "value": "{{password}}" },
+          { "key": "RememberMe", "value": "false" },
+          { "key": "__RequestVerificationToken", "value": "{{loginCsrf}}" }
+        ] },
+        "url": "{{baseUrl}}/Account/Login"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Login başarılı', () => pm.expect([200, 302]).to.include(pm.response.code));"
+      ] } }]
+    },
+    {
+      "name": "03 Hizmetler ve LINQ filtresi",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/services?search=muayene&minPrice=0&page=1&pageSize=20" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "const rows = pm.response.json(); pm.expect(rows).to.be.an('array');",
+        "if (rows.length) { pm.expect(rows[0]).to.have.all.keys('id','name','durationMinutes','price'); pm.collectionVariables.set('serviceId', rows[0].id); }"
+      ] } }]
+    },
+    {
+      "name": "04 Veterinerler ve hizmet filtresi",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/veterinarians?serviceId={{serviceId}}&page=1&pageSize=20" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "const rows = pm.response.json(); pm.expect(rows).to.be.an('array');",
+        "if (rows.length) pm.expect(rows[0]).to.have.all.keys('id','fullName','professionalTitle','specializations','services');"
+      ] } }]
+    },
+    {
+      "name": "05 Geçersiz filtre 400",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/services?page=0" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }]
+    }
+  ]
+}

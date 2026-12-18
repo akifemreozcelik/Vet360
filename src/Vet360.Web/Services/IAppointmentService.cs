@@ -9,7 +9,7 @@ public sealed record AppointmentBookingOptions(
     IReadOnlyList<AppointmentOption> Pets,
     IReadOnlyList<AppointmentOption> Services);
 public sealed record AppointmentItem(
-    int Id, string PetName, string ServiceName, string VeterinarianName,
+    int Id, int PetId, int ServiceId, int VeterinarianId, string PetName, string ServiceName, string VeterinarianName,
     DateTimeOffset StartUtc, DateTimeOffset EndUtc, int DurationMinutes,
     decimal Price, AppointmentStatus Status, string OwnerId, string VeterinarianUserId,
     string? ExaminationNotes);
@@ -27,6 +27,8 @@ public interface IAppointmentService
     Task<IReadOnlyList<AppointmentOption>> GetVeterinariansAsync(int serviceId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AppointmentSlot>> GetAvailableSlotsAsync(int serviceId, int veterinarianId, DateOnly date, int? excludingAppointmentId = null, CancellationToken cancellationToken = default);
     Task<AppointmentCommandResult> CreateAsync(string ownerId, int petId, int serviceId, int veterinarianId, DateOnly date, TimeOnly time, CancellationToken cancellationToken = default);
+    Task<AppointmentCommandResult> UpdateAsync(AppointmentActor actor, int id, int petId, int serviceId, int veterinarianId, DateOnly date, TimeOnly time, CancellationToken cancellationToken = default);
+    Task<AppointmentCommandResult> DeleteAsync(AppointmentActor actor, int id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AppointmentItem>> ListAsync(AppointmentActor actor, AppointmentFilter? filter = null, CancellationToken cancellationToken = default);
     Task<AppointmentItem?> GetAsync(AppointmentActor actor, int id, CancellationToken cancellationToken = default);
     Task<AppointmentCommandResult> ChangeStatusAsync(AppointmentActor actor, int id, AppointmentStatus target, CancellationToken cancellationToken = default);

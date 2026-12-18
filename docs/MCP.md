@@ -1,6 +1,6 @@
 # Vet360 MCP
 
-Vet360, resmi `ModelContextProtocol.AspNetCore` paketi üzerinden `/mcp` adresinde stateless Streamable HTTP sunucusu sağlar. MVC, REST API ve MCP aynı `IAppointmentService` katmanını kullanır; ilerideki Türkçe Gemini asistanı da bu protokol istemcisi üzerinden bağlanabilir. Gemini SDK'sı veya sohbet arayüzü bu aşamanın parçası değildir.
+Vet360, resmi `ModelContextProtocol.AspNetCore` paketi üzerinden `/mcp` adresinde stateless Streamable HTTP sunucusu sağlar. MVC, REST API, MCP ve Türkçe Gemini asistanının randevu araçları aynı `IAppointmentService` katmanını kullanır.
 
 ## Güvenlik
 

@@ -13,6 +13,7 @@ public sealed class AppointmentCreateViewModel
     [Required] public TimeOnly? Time { get; set; }
     public IReadOnlyList<AppointmentOption> Pets { get; set; } = [];
     public IReadOnlyList<AppointmentOption> Services { get; set; } = [];
+    public IReadOnlyList<AppointmentOption> Veterinarians { get; set; } = [];
 }
 
 public sealed class AppointmentListViewModel

@@ -71,6 +71,53 @@ public sealed class AppointmentService(ApplicationDbContext database) : IAppoint
         return new(true, null, appointment.Id);
     }
 
+    public async Task<AppointmentCommandResult> UpdateAsync(AppointmentActor actor, int id, int petId, int serviceId, int veterinarianId, DateOnly date, TimeOnly time, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var appointment = await AuthorizedQuery(actor).FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (appointment is null) return await Fail(transaction, "Randevu bulunamadı.", cancellationToken);
+        if (actor.Role != RoleNames.Member || appointment.Pet.OwnerId != actor.UserId || appointment.Status != AppointmentStatus.Pending)
+            return await Fail(transaction, "Yalnız kendi onay bekleyen randevunuzu düzenleyebilirsiniz.", cancellationToken);
+        await PostgreSqlAdvisoryLocks.AcquireAppointmentsAsync(database,
+            [(appointment.PetId, appointment.VeterinarianId), (petId, veterinarianId)], cancellationToken);
+        await database.Entry(appointment).ReloadAsync(cancellationToken);
+        if (appointment.Status != AppointmentStatus.Pending)
+            return await Fail(transaction, "Randevu artık düzenlenemez.", cancellationToken);
+        if (!await database.Pets.AnyAsync(x => x.Id == petId && x.OwnerId == actor.UserId, cancellationToken))
+            return await Fail(transaction, "Evcil hayvan bulunamadı.", cancellationToken);
+        var service = await database.Services.FirstOrDefaultAsync(x => x.Id == serviceId && x.IsActive, cancellationToken);
+        if (service is null || !await database.VeterinarianServices.AnyAsync(x => x.VeterinarianId == veterinarianId && x.ServiceId == serviceId && x.Veterinarian.IsActive, cancellationToken))
+            return await Fail(transaction, "Hizmet veya veteriner uygun değil.", cancellationToken);
+        var slots = await GetAvailableSlotsAsync(serviceId, veterinarianId, date, id, cancellationToken);
+        if (!slots.Any(x => x.Value == time.ToString("HH:mm")))
+            return await Fail(transaction, "Seçilen saat artık uygun değil.", cancellationToken);
+        var start = ToUtc(date, time); var end = start.AddMinutes(service.DurationMinutes);
+        if (await HasConflict(petId, veterinarianId, start, end, id, cancellationToken))
+            return await Fail(transaction, "Randevu saati çakışıyor.", cancellationToken);
+        appointment.PetId = petId; appointment.ServiceId = serviceId; appointment.VeterinarianId = veterinarianId;
+        appointment.StartDateTime = start; appointment.EndDateTime = end;
+        appointment.DurationMinutes = service.DurationMinutes; appointment.Price = service.Price;
+        await database.SaveChangesAsync(cancellationToken); await transaction.CommitAsync(cancellationToken);
+        return new(true, null, id);
+    }
+
+    public async Task<AppointmentCommandResult> DeleteAsync(AppointmentActor actor, int id, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var appointment = await AuthorizedQuery(actor).FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (appointment is null) return await Fail(transaction, "Randevu bulunamadı.", cancellationToken);
+        var isOwner = actor.Role == RoleNames.Member && appointment.Pet.OwnerId == actor.UserId;
+        if (actor.Role != RoleNames.Admin && !isOwner)
+            return await Fail(transaction, "Bu randevuyu silme yetkiniz yok.", cancellationToken);
+        await PostgreSqlAdvisoryLocks.AcquireAppointmentAsync(database, appointment.PetId, appointment.VeterinarianId, cancellationToken);
+        await database.Entry(appointment).ReloadAsync(cancellationToken);
+        if (appointment.Status is not (AppointmentStatus.Pending or AppointmentStatus.Rejected or AppointmentStatus.Cancelled))
+            return await Fail(transaction, "Onaylanmış veya tamamlanmış randevu silinemez.", cancellationToken);
+        database.Appointments.Remove(appointment);
+        await database.SaveChangesAsync(cancellationToken); await transaction.CommitAsync(cancellationToken);
+        return new(true, null, id);
+    }
+
     public async Task<IReadOnlyList<AppointmentItem>> ListAsync(AppointmentActor actor, AppointmentFilter? filter = null, CancellationToken cancellationToken = default)
     {
         var query = AuthorizedQuery(actor).AsNoTracking();
@@ -137,7 +184,7 @@ public sealed class AppointmentService(ApplicationDbContext database) : IAppoint
         return actor.Role switch { RoleNames.Admin => query, RoleNames.Member => query.Where(x => x.Pet.OwnerId == actor.UserId), RoleNames.Veterinarian => query.Where(x => x.Veterinarian.ApplicationUserId == actor.UserId && x.Veterinarian.IsActive), _ => query.Where(_ => false) };
     }
 
-    private static IQueryable<AppointmentItem> Project(IQueryable<Appointment> query) => query.Select(x => new AppointmentItem(x.Id, x.Pet.Name, x.Service.Name, x.Veterinarian.ApplicationUser.FirstName + " " + x.Veterinarian.ApplicationUser.LastName, x.StartDateTime, x.EndDateTime, x.DurationMinutes, x.Price, x.Status, x.Pet.OwnerId, x.Veterinarian.ApplicationUserId, x.ExaminationNote == null ? null : x.ExaminationNote.Notes));
+    private static IQueryable<AppointmentItem> Project(IQueryable<Appointment> query) => query.Select(x => new AppointmentItem(x.Id, x.PetId, x.ServiceId, x.VeterinarianId, x.Pet.Name, x.Service.Name, x.Veterinarian.ApplicationUser.FirstName + " " + x.Veterinarian.ApplicationUser.LastName, x.StartDateTime, x.EndDateTime, x.DurationMinutes, x.Price, x.Status, x.Pet.OwnerId, x.Veterinarian.ApplicationUserId, x.ExaminationNote == null ? null : x.ExaminationNote.Notes));
     private Task<bool> HasConflict(int petId, int veterinarianId, DateTimeOffset start, DateTimeOffset end, int? excludingId, CancellationToken ct) => database.Appointments.AnyAsync(x => BlockingStatuses.Contains(x.Status) && (!excludingId.HasValue || x.Id != excludingId) && (x.VeterinarianId == veterinarianId || x.PetId == petId) && x.StartDateTime < end && start < x.EndDateTime, ct);
     private static DateTimeOffset ToUtc(DateOnly date, TimeOnly time) => new(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(date.ToDateTime(time), DateTimeKind.Unspecified), Istanbul), TimeSpan.Zero);
     private static async Task<AppointmentCommandResult> Fail(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction, string error, CancellationToken ct) { await transaction.RollbackAsync(ct); return new(false, error); }
