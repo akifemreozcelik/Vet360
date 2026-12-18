@@ -174,6 +174,12 @@ Stateless Streamable HTTP adresi `/mcp`'dir. Üye bearer tokenı antiforgery kor
 
 Inspector bağlantısı: [docs/MCP.md](docs/MCP.md).
 
+### Gerçek JSON-RPC araç çağrısı kanıtı
+
+Terminalden `/mcp` adresine gönderilen gerçek JSON-RPC `tools/call` isteğiyle `asi_takvimi` aracı başarıyla çalıştırılmış ve `success: true` yanıtıyla aşı takvimi alınmıştır. Bu kanıt MCP Inspector testi değildir; bearer token değeri görüntüde yer almamaktadır.
+
+<img src="docs/screenshots/28-mcp-asi-takvimi.png" alt="MCP asi_takvimi gerçek JSON-RPC tools/call isteği ve başarılı yanıtı" width="800">
+
 ### MCP Inspector ile kesin doğrulama
 
 1. Üye oturumuyla `/MemberAppointments/Create` sayfasından antiforgery tokenını alın; `POST /mcp-token` çağrısında `RequestVerificationToken` başlığıyla 15 dakikalık token üretin.
@@ -294,15 +300,17 @@ Son doğrulama: **230/230 başarılı, 0 atlanan**. Testler yalnız `vet360_test
 ### 27 — API veteriner filtreleme
 <img src="docs/screenshots/27-api-veteriner-filtreleme.png" alt="API veteriner filtreleme" width="800">
 
-MCP Inspector için planlanan son dört gerçek ekran görüntüsü henüz mevcut değildir; sahte kanıt eklenmemiştir.
+### 28 — MCP aşı takvimi araç çağrısı
+<img src="docs/screenshots/28-mcp-asi-takvimi.png" alt="MCP asi_takvimi gerçek JSON-RPC tools/call isteği ve başarılı yanıtı" width="800">
+
+Gerçek JSON-RPC `asi_takvimi` çağrı kanıtı eklenmiştir. Bu görüntü Inspector kanıtı değildir; planlanan dört MCP Inspector ekran görüntüsü hâlâ mevcut değildir.
 
 ## Bilinen sınırlamalar ve teslim durumu
 
 - Gemini canlı bağlantı testi yapılmadı.
 - MCP Inspector, Postman ve rol bazlı uçtan uca manuel testler henüz uygulanmadı.
-- Son dört MCP Inspector ekran görüntüsü eksiktir.
+- Dört MCP Inspector ekran görüntüsü eksiktir; mevcut MCP kanıtı doğrudan JSON-RPC çağrısıdır.
 - Sohbet/onaylar process belleğindedir; yeniden başlatmada silinir.
-- Mevcut 27 gerçek ekran görüntüsü README'ye eklenmiştir.
-- Bu son uygunluk denetimindeki randevu CRUD ve dokümantasyon değişiklikleri henüz commit/push edilmemiştir.
+- Mevcut 28 gerçek ekran görüntüsü README'ye eklenmiştir.
 
 Manuel teslim kontrolü: [docs/MANUAL_TEST_CHECKLIST.md](docs/MANUAL_TEST_CHECKLIST.md).

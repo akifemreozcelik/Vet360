@@ -20,6 +20,10 @@ Vet360, resmi `ModelContextProtocol.AspNetCore` paketi üzerinden `/mcp` adresin
 
 Tarih `yyyy-MM-dd`, randevu başlangıcı ISO 8601 offset'li değer olarak gönderilmelidir. Saatler `Europe/Istanbul`, veritabanı zamanları UTC'dir.
 
+## Gerçek araç çağrısı kanıtı
+
+[`28-mcp-asi-takvimi.png`](screenshots/28-mcp-asi-takvimi.png), `/mcp` adresine terminalden gönderilen gerçek JSON-RPC `tools/call` isteğinde `asi_takvimi` aracının `success: true` yanıtıyla çalıştığını gösterir. Görüntü MCP Inspector testi değildir ve gerçek bearer token içermez; komutta yalnız `$MCP_TOKEN` ortam değişkeni kullanılmıştır.
+
 ## MCP Inspector
 
 1. Uygulamayı başlatın: `dotnet run --project src/Vet360.Web --launch-profile http`.
